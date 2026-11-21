@@ -1,0 +1,511 @@
+From f73e8bcca5ee7c65076cab415f736f33760da353 Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Thu, 19 Nov 2026 21:40:12 -0800
+Subject: [PATCH] threadpool: add uv_threadpool_stop() and
+ uv_threadpool_start(), with tests
+
+Same source change as patches/node/0002 (deps/uv), plus tests:
+threadpool_stop_idle, threadpool_stop_busy, threadpool_stop_restart,
+threadpool_stop_start_many (1,000 cycles) and threadpool_stop_fork.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ CMakeLists.txt              |   1 +
+ include/uv.h                |  18 +++
+ src/threadpool.c            |  92 +++++++++++-
+ test/test-list.h            |  14 ++
+ test/test-threadpool-stop.c | 270 ++++++++++++++++++++++++++++++++++++
+ 5 files changed, 391 insertions(+), 4 deletions(-)
+ create mode 100644 test/test-threadpool-stop.c
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 9b38b55..d1dffd1 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -674,6 +674,7 @@ if(LIBUV_BUILD_TESTS)
+        test/test-thread-priority.c
+        test/test-threadpool-cancel.c
+        test/test-threadpool.c
++       test/test-threadpool-stop.c
+        test/test-timer-again.c
+        test/test-timer-from-check.c
+        test/test-timer.c
+diff --git a/include/uv.h b/include/uv.h
+index da06345..511355b 100644
+--- a/include/uv.h
++++ b/include/uv.h
+@@ -1199,6 +1199,24 @@ UV_EXTERN int uv_queue_work(uv_loop_t* loop,
+ 
+ UV_EXTERN int uv_cancel(uv_req_t* req);
+ 
++/* Experimental. Stop the threadpool: join every pool thread and reset the
++ * pool so that the next uv_queue_work() (or other pool user), or
++ * uv_threadpool_start(), starts it again. Returns UV_EBUSY, and leaves the
++ * pool running, if any work is queued or executing. Completed work whose
++ * after_work_cb has not run yet is not checked; that state is per-loop.
++ * Returns 0 if the pool was not running.
++ *
++ * Intended for stopping all threads before fork(2). Call only from the
++ * thread that runs the loop(s) using the pool, with no other thread
++ * submitting work concurrently. Returns UV_ENOTSUP on Windows.
++ */
++UV_EXTERN int uv_threadpool_stop(void);
++
++/* Experimental. Start the threadpool now instead of on first use. Same
++ * threading rules as uv_threadpool_stop(). Returns UV_ENOTSUP on Windows.
++ */
++UV_EXTERN int uv_threadpool_start(void);
++
+ 
+ struct uv_cpu_times_s {
+   uint64_t user; /* milliseconds */
+diff --git a/src/threadpool.c b/src/threadpool.c
+index 2a129a5..024bfb6 100644
+--- a/src/threadpool.c
++++ b/src/threadpool.c
+@@ -30,10 +30,14 @@
+ #define MAX_THREADPOOL_SIZE 1024
+ 
+ static uv_once_t once = UV_ONCE_INIT;
++#ifndef _WIN32
++static uv_once_t atfork_once = UV_ONCE_INIT;
++#endif
+ static uv_cond_t cond;
+ static uv_mutex_t mutex;
+ static unsigned int idle_threads;
+ static unsigned int slow_io_work_running;
++static unsigned int running_work;  /* Work items executing now. */
+ static unsigned int nthreads;
+ static uv_thread_t* threads;
+ static uv_thread_t default_threads[4];
+@@ -117,11 +121,19 @@ static void worker(void* arg) {
+       }
+     }
+ 
++    running_work++;
+     uv_mutex_unlock(&mutex);
+ 
+     w = uv__queue_data(q, struct uv__work, wq);
+     w->work(w);
+ 
++    /* Before the loop can see the result, so that once after_work_cb has
++     * run, uv_threadpool_stop() no longer counts this item as running.
++     */
++    uv_mutex_lock(&mutex);
++    running_work--;
++    uv_mutex_unlock(&mutex);
++
+     uv_mutex_lock(&w->loop->wq_mutex);
+     w->work = NULL;  /* Signal uv_cancel() that the work req is done
+                         executing. */
+@@ -257,22 +269,94 @@ static void reset_once(void) {
+   uv_once_t child_once = UV_ONCE_INIT;
+   memcpy(&once, &child_once, sizeof(child_once));
+ }
+-#endif
+ 
+ 
+-static void init_once(void) {
+-#ifndef _WIN32
++/* pthread_atfork() child handler. The parent's pool threads don't exist in
++ * the child, so forget them as well: otherwise uv__threadpool_cleanup()
++ * would try to join them at exit. The thread array (if heap-allocated) is
++ * leaked, since its contents are meaningless here.
++ */
++static void reset_in_child(void) {
++  reset_once();
++  threads = NULL;
++  nthreads = 0;
++  idle_threads = 0;
++  running_work = 0;
++  slow_io_work_running = 0;
++}
++
++
++static void register_atfork(void) {
+   /* Re-initialize the threadpool after fork.
+    * Note that this discards the global mutex and condition as well
+    * as the work queue.
+    */
+-  if (pthread_atfork(NULL, NULL, &reset_once))
++  if (pthread_atfork(NULL, NULL, &reset_in_child))
+     abort();
++}
++#endif
++
++
++static void init_once(void) {
++#ifndef _WIN32
++  /* Registered once per process. uv_threadpool_stop() makes init_once()
++   * run again, and pthread_atfork() handlers can't be unregistered.
++   */
++  uv_once(&atfork_once, register_atfork);
+ #endif
+   init_threads();
+ }
+ 
+ 
++int uv_threadpool_start(void) {
++#ifdef _WIN32
++  return UV_ENOTSUP;
++#else
++  uv_once(&once, init_once);
++  return 0;
++#endif
++}
++
++
++int uv_threadpool_stop(void) {
++#ifdef _WIN32
++  return UV_ENOTSUP;
++#else
++  unsigned int i;
++
++  if (nthreads == 0)
++    return 0;  /* Never started, or already stopped. */
++
++  uv_mutex_lock(&mutex);
++  if (!uv__queue_empty(&wq) ||
++      !uv__queue_empty(&slow_io_pending_wq) ||
++      running_work > 0) {
++    uv_mutex_unlock(&mutex);
++    return UV_EBUSY;
++  }
++  uv_mutex_unlock(&mutex);
++
++  post(&exit_message, UV__WORK_CPU);
++
++  for (i = 0; i < nthreads; i++)
++    if (uv_thread_join(threads + i))
++      abort();
++
++  if (threads != default_threads)
++    uv__free(threads);
++
++  uv_mutex_destroy(&mutex);
++  uv_cond_destroy(&cond);
++
++  threads = NULL;
++  nthreads = 0;
++  idle_threads = 0;
++  reset_once();  /* The next use, or uv_threadpool_start(), starts it again. */
++  return 0;
++#endif
++}
++
++
+ void uv__work_submit(uv_loop_t* loop,
+                      struct uv__work* w,
+                      enum uv__work_kind kind,
+diff --git a/test/test-list.h b/test/test-list.h
+index b79a4ea..b032c64 100644
+--- a/test/test-list.h
++++ b/test/test-list.h
+@@ -475,6 +475,13 @@ TEST_DECLARE   (threadpool_cancel_work)
+ TEST_FS_DECLARE   (threadpool_cancel_fs)
+ TEST_DECLARE   (threadpool_cancel_single)
+ TEST_DECLARE   (threadpool_cancel_when_busy)
++#ifndef _WIN32
++TEST_DECLARE   (threadpool_stop_idle)
++TEST_DECLARE   (threadpool_stop_busy)
++TEST_DECLARE   (threadpool_stop_restart)
++TEST_DECLARE   (threadpool_stop_start_many)
++TEST_DECLARE   (threadpool_stop_fork)
++#endif
+ TEST_DECLARE   (thread_detach)
+ TEST_DECLARE   (thread_local_storage)
+ TEST_DECLARE   (thread_stack_size)
+@@ -1203,6 +1210,13 @@ TASK_LIST_START
+   TEST_FS_ENTRY  (threadpool_cancel_fs)
+   TEST_ENTRY  (threadpool_cancel_single)
+   TEST_ENTRY  (threadpool_cancel_when_busy)
++#ifndef _WIN32
++  TEST_ENTRY  (threadpool_stop_idle)
++  TEST_ENTRY  (threadpool_stop_busy)
++  TEST_ENTRY  (threadpool_stop_restart)
++  TEST_ENTRY  (threadpool_stop_start_many)
++  TEST_ENTRY  (threadpool_stop_fork)
++#endif
+   TEST_ENTRY  (thread_detach)
+   TEST_ENTRY  (thread_local_storage)
+   TEST_ENTRY  (thread_stack_size)
+diff --git a/test/test-threadpool-stop.c b/test/test-threadpool-stop.c
+new file mode 100644
+index 0000000..384a553
+--- /dev/null
++++ b/test/test-threadpool-stop.c
+@@ -0,0 +1,270 @@
++/* Copyright libuv contributors. All rights reserved.
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy
++ * of this software and associated documentation files (the "Software"), to
++ * deal in the Software without restriction, including without limitation the
++ * rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
++ * sell copies of the Software, and to permit persons to whom the Software is
++ * furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in
++ * all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
++ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
++ * IN THE SOFTWARE.
++ */
++
++#include "uv.h"
++#include "task.h"
++
++#ifndef _WIN32
++
++#include <dirent.h>
++#include <stdlib.h>
++#include <sys/wait.h>
++#include <unistd.h>
++
++static int work_count;
++static int done_count;
++static uv_sem_t block_sem;
++static uv_sem_t started_sem;
++
++
++static void work_cb(uv_work_t* req) {
++  (void) req;
++  work_count++;  /* Only one item runs at a time in these tests. */
++}
++
++
++static void blocking_work_cb(uv_work_t* req) {
++  (void) req;
++  uv_sem_post(&started_sem);
++  uv_sem_wait(&block_sem);
++}
++
++
++static void done_cb(uv_work_t* req, int status) {
++  (void) req;
++  ASSERT_OK(status);
++  done_count++;
++}
++
++
++static void cancelled_cb(uv_work_t* req, int status) {
++  (void) req;
++  ASSERT_EQ(status, UV_ECANCELED);
++  done_count++;
++}
++
++
++/* Number of threads in this process, or -1 where that can't be counted. */
++static int thread_count(void) {
++#ifdef __linux__
++  DIR* d;
++  struct dirent* e;
++  int n;
++
++  d = opendir("/proc/self/task");
++  if (d == NULL)
++    return -1;
++  n = 0;
++  while ((e = readdir(d)) != NULL)
++    if (e->d_name[0] != '.')
++      n++;
++  closedir(d);
++  return n;
++#else
++  return -1;
++#endif
++}
++
++
++/* A joined thread can stay listed in /proc/self/task for a short while: the
++ * kernel wakes pthread_join() (CLONE_CHILD_CLEARTID) before it finishes
++ * tearing the task down. Wait up to 2 seconds for the count to settle.
++ */
++static int settled_thread_count(int expected) {
++  int n;
++  int i;
++
++  for (i = 0; i < 2000; i++) {
++    n = thread_count();
++    if (n == -1 || n == expected)
++      break;
++    uv_sleep(1);
++  }
++  return n;
++}
++
++
++static void assert_threads(int expected) {
++  int n;
++
++  n = settled_thread_count(expected);
++  if (n != -1)
++    ASSERT_EQ(n, expected);
++}
++
++
++static void run_one_work(uv_loop_t* loop) {
++  uv_work_t req;
++  int before;
++
++  before = done_count;
++  ASSERT_OK(uv_queue_work(loop, &req, work_cb, done_cb));
++  ASSERT_OK(uv_run(loop, UV_RUN_DEFAULT));
++  ASSERT_EQ(done_count, before + 1);
++}
++
++
++TEST_IMPL(threadpool_stop_idle) {
++  uv_loop_t* loop;
++
++  loop = uv_default_loop();
++  ASSERT_OK(uv_threadpool_stop());  /* Not started yet: no-op. */
++  assert_threads(1);
++
++  run_one_work(loop);
++  assert_threads(1 + 4);  /* Default pool size. */
++
++  ASSERT_OK(uv_threadpool_stop());
++  assert_threads(1);
++  ASSERT_OK(uv_threadpool_stop());  /* Already stopped: no-op. */
++
++  MAKE_VALGRIND_HAPPY(loop);
++  return 0;
++}
++
++
++TEST_IMPL(threadpool_stop_busy) {
++  uv_loop_t* loop;
++  uv_work_t blocking_req;
++  uv_work_t queued_req;
++
++  /* One thread, so the second item stays queued behind the first. */
++  ASSERT_OK(setenv("UV_THREADPOOL_SIZE", "1", 1));
++  loop = uv_default_loop();
++  ASSERT_OK(uv_sem_init(&block_sem, 0));
++  ASSERT_OK(uv_sem_init(&started_sem, 0));
++
++  ASSERT_OK(uv_queue_work(loop, &blocking_req, blocking_work_cb, done_cb));
++  ASSERT_OK(uv_queue_work(loop, &queued_req, work_cb, cancelled_cb));
++  uv_sem_wait(&started_sem);
++
++  /* One item running and one queued. */
++  ASSERT_EQ(uv_threadpool_stop(), UV_EBUSY);
++  assert_threads(1 + 1);
++
++  /* Running only: cancel the queued item first. */
++  ASSERT_OK(uv_cancel((uv_req_t*) &queued_req));
++  ASSERT_EQ(uv_threadpool_stop(), UV_EBUSY);
++
++  uv_sem_post(&block_sem);
++  ASSERT_OK(uv_run(loop, UV_RUN_DEFAULT));
++  ASSERT_EQ(2, done_count);
++  ASSERT_OK(work_count);  /* The cancelled item never ran. */
++  ASSERT_OK(uv_threadpool_stop());
++  assert_threads(1);
++
++  uv_sem_destroy(&block_sem);
++  uv_sem_destroy(&started_sem);
++  MAKE_VALGRIND_HAPPY(loop);
++  return 0;
++}
++
++
++TEST_IMPL(threadpool_stop_restart) {
++  uv_loop_t* loop;
++
++  loop = uv_default_loop();
++  run_one_work(loop);
++  ASSERT_OK(uv_threadpool_stop());
++  assert_threads(1);
++
++  /* Lazy restart on first use. */
++  run_one_work(loop);
++  assert_threads(1 + 4);
++  ASSERT_OK(uv_threadpool_stop());
++
++  /* Eager restart. */
++  ASSERT_OK(uv_threadpool_start());
++  assert_threads(1 + 4);
++  ASSERT_OK(uv_threadpool_start());  /* Already running: no-op. */
++  assert_threads(1 + 4);
++  run_one_work(loop);
++  ASSERT_OK(uv_threadpool_stop());
++  assert_threads(1);
++
++  MAKE_VALGRIND_HAPPY(loop);
++  return 0;
++}
++
++
++TEST_IMPL(threadpool_stop_start_many) {
++  uv_loop_t* loop;
++  int i;
++
++  loop = uv_default_loop();
++  for (i = 0; i < 1000; i++) {
++    ASSERT_OK(uv_threadpool_start());
++    run_one_work(loop);
++    ASSERT_OK(uv_threadpool_stop());
++  }
++  ASSERT_EQ(1000, done_count);
++  assert_threads(1);
++
++  MAKE_VALGRIND_HAPPY(loop);
++  return 0;
++}
++
++
++TEST_IMPL(threadpool_stop_fork) {
++  uv_loop_t* loop;
++  pid_t pid;
++  int status;
++
++  loop = uv_default_loop();
++  run_one_work(loop);
++  ASSERT_OK(uv_threadpool_stop());
++  assert_threads(1);
++
++  pid = fork();
++  ASSERT_GE(pid, 0);
++  if (pid == 0) {
++    /* Child: no assertions here, they would report as the parent's. */
++    if (uv_loop_fork(loop) != 0)
++      _exit(1);
++    if (uv_queue_work(loop, &(uv_work_t){0}, work_cb, done_cb) != 0)
++      _exit(2);
++    if (uv_run(loop, UV_RUN_DEFAULT) != 0 || done_count != 2)
++      _exit(3);
++    if (uv_threadpool_stop() != 0)
++      _exit(4);
++    if (settled_thread_count(1) != -1 && settled_thread_count(1) != 1)
++      _exit(5);
++    _exit(0);
++  }
++
++  /* Parent uses and stops the pool again while the child does the same. */
++  run_one_work(loop);
++  ASSERT_OK(uv_threadpool_stop());
++  assert_threads(1);
++
++  ASSERT_EQ(pid, waitpid(pid, &status, 0));
++  ASSERT(WIFEXITED(status));
++  ASSERT_OK(WEXITSTATUS(status));
++
++  MAKE_VALGRIND_HAPPY(loop);
++  return 0;
++}
++
++#else
++
++typedef int file_has_no_tests;  /* ISO C forbids an empty translation unit. */
++
++#endif  /* !_WIN32 */
+-- 
+2.51.0
+

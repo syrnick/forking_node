@@ -1,0 +1,15 @@
+# ThreadSanitizer suppressions for the arm64 TSan build (best effort, M2).
+# V8's own TSan mode (V8_IS_TSAN) is x64-only, so on arm64 V8's intentionally
+# racy heap accesses are reported. Each entry below also reproduces in a
+# script that never forks (build/results-m2-tsan/nofork/).
+race:v8::internal::Scavenger::
+race:v8::internal::ScavengerJobTask::
+race:v8::internal::MemoryAllocator::AllocatePage
+race:v8::internal::MemoryChunk::MemoryChunk
+race:v8::internal::PagedSpaceBase::TryExpand
+race:v8::internal::SemiSpace::AllocateFreshPage
+race:v8::internal::BodyDescriptorBase::IteratePointers
+race:v8::internal::RootScavengeVisitor::
+# OpenSSL's DRBG filling a typed array on the libuv pool (crypto.randomFill
+# tests) while JS touches the same buffer.
+race:drbg_ctr_generate

@@ -1,0 +1,278 @@
+From 644b9e9c91c7e60d270981fcd5808e1f63bbf83a Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Thu, 19 Nov 2026 21:40:04 -0800
+Subject: [PATCH 04/10] src: add internalBinding('fork') with forkForTesting()
+
+Test hook for the M1 gate, ahead of the Phase 4 fork API. Runs the
+platform-level fork sequence: stop platform threads, stop the libuv pool,
+refuse if completed pool work is waiting for its callback on the loop,
+require exactly one thread in /proc/self/task (waiting briefly for joined
+threads to finish tearing down), fork, then uv_loop_fork() in the child and
+restart platform threads in both processes. Returns the pid, or a negative
+libuv error code without forking. Only reachable with --expose-internals.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ node.gyp                      |   1 +
+ src/node_binding.cc           |   1 +
+ src/node_external_reference.h |   1 +
+ src/node_fork.cc              | 210 ++++++++++++++++++++++++++++++++++
+ 4 files changed, 213 insertions(+)
+ create mode 100644 src/node_fork.cc
+
+diff --git a/node.gyp b/node.gyp
+index 5334b8a7..1934d9e7 100644
+--- a/node.gyp
++++ b/node.gyp
+@@ -148,6 +148,7 @@
+       'src/node_modules.cc',
+       'src/node_options.cc',
+       'src/node_os.cc',
++      'src/node_fork.cc',
+       'src/node_perf.cc',
+       'src/node_platform.cc',
+       'src/node_profiling.cc',
+diff --git a/src/node_binding.cc b/src/node_binding.cc
+index 13207268..0d8e417a 100644
+--- a/src/node_binding.cc
++++ b/src/node_binding.cc
+@@ -70,6 +70,7 @@
+   V(fs)                                                                        \
+   V(fs_dir)                                                                    \
+   V(fs_event_wrap)                                                             \
++  V(fork)                                                                      \
+   V(heap_utils)                                                                \
+   V(http2)                                                                     \
+   V(http_parser)                                                               \
+diff --git a/src/node_external_reference.h b/src/node_external_reference.h
+index b274dccd..37ad4c2f 100644
+--- a/src/node_external_reference.h
++++ b/src/node_external_reference.h
+@@ -78,6 +78,7 @@ class ExternalReferenceRegistry {
+   V(fs)                                                                        \
+   V(fs_dir)                                                                    \
+   V(fs_event_wrap)                                                             \
++  V(fork)                                                                      \
+   V(handle_wrap)                                                               \
+   V(heap_utils)                                                                \
+   V(http_parser)                                                               \
+diff --git a/src/node_fork.cc b/src/node_fork.cc
+new file mode 100644
+index 00000000..fabc178d
+--- /dev/null
++++ b/src/node_fork.cc
+@@ -0,0 +1,210 @@
++// Fork support: internalBinding('fork').
++//
++// M1 scope: forkForTesting(), a test hook that runs the platform-level fork
++// sequence (stop every Node-owned thread, verify the process is single
++// threaded, fork, restart threads in both processes). Phase 4 replaces it
++// with the public fork API, hooks and the remaining pre-fork checks.
++
++#include "env-inl.h"
++#include "node_external_reference.h"
++#include "node_internals.h"
++#include "node_platform.h"
++#include "node_v8_platform-inl.h"
++#include "uv.h"
++#include "v8.h"
++
++#if defined(__linux__)
++#include <dirent.h>
++#include <sys/types.h>
++#include <unistd.h>
++#endif
++
++#include <string>
++#include <vector>
++
++namespace node {
++namespace fork {
++
++using v8::Array;
++using v8::Context;
++using v8::Float64Array;
++using v8::FunctionCallbackInfo;
++using v8::Isolate;
++using v8::Local;
++using v8::Object;
++using v8::String;
++using v8::Value;
++
++#if defined(__linux__)
++
++// "tid:name" for every thread in this process.
++static std::vector<std::string> ListThreads() {
++  std::vector<std::string> out;
++  DIR* d = opendir("/proc/self/task");
++  if (d == nullptr) return out;
++  while (struct dirent* e = readdir(d)) {
++    if (e->d_name[0] == '.') continue;
++    std::string name = "?";
++    std::string path = std::string("/proc/self/task/") + e->d_name + "/comm";
++    if (FILE* f = fopen(path.c_str(), "r")) {
++      char buf[64];
++      if (fgets(buf, sizeof(buf), f) != nullptr) {
++        name = buf;
++        if (!name.empty() && name.back() == '\n') name.pop_back();
++      }
++      fclose(f);
++    }
++    out.push_back(std::string(e->d_name) + ":" + name);
++  }
++  closedir(d);
++  return out;
++}
++
++// A joined thread can stay listed in /proc/self/task briefly: the kernel
++// wakes pthread_join() before it finishes tearing the task down. Wait up to
++// `timeout_ms` for the count to reach 1.
++static size_t SettledThreadCount(uint64_t timeout_ms) {
++  const uint64_t deadline = uv_hrtime() + timeout_ms * 1000000;
++  size_t n;
++  while ((n = ListThreads().size()) != 1 && uv_hrtime() < deadline) {
++    uv_sleep(1);
++  }
++  return n;
++}
++
++// Completed thread pool work whose callback hasn't run yet sits on the
++// loop's private `wq`. Forking then would run that callback in both
++// processes. libuv has no public accessor; read the field directly.
++static bool LoopHasPendingWorkCallbacks(uv_loop_t* loop) {
++  return loop->wq.next != &loop->wq;
++}
++
++static Local<Array> ThreadArray(Isolate* isolate,
++                                const std::vector<std::string>& threads) {
++  std::vector<Local<Value>> names;
++  for (const auto& t : threads) {
++    names.push_back(
++        String::NewFromUtf8(isolate, t.c_str()).ToLocalChecked());
++  }
++  return Array::New(isolate, names.data(), names.size());
++}
++
++#endif  // __linux__
++
++// threads() -> ['tid:name', ...]
++static void Threads(const FunctionCallbackInfo<Value>& args) {
++#if defined(__linux__)
++  args.GetReturnValue().Set(ThreadArray(args.GetIsolate(), ListThreads()));
++#else
++  args.GetReturnValue().Set(Array::New(args.GetIsolate()));
++#endif
++}
++
++// forkForTesting(timeoutMs, stats?) -> pid in the parent, 0 in the child, or
++// a negative libuv error code (and no fork):
++//   UV_ETIMEDOUT  a platform worker didn't finish its task within timeoutMs
++//   UV_EBUSY      thread pool work queued or running, or work callbacks
++//                 pending on the loop
++//   UV_EAGAIN     other threads are still alive (the inspector signal
++//                 thread unless --disable-sigusr1, worker_threads, addons)
++//   UV_ENOTSUP    not Linux, or not the main thread
++// If `stats` (Float64Array, length >= 5) is given, it receives milliseconds
++// spent in: platform stop, pool stop, thread check, fork(), restart.
++static void ForkForTesting(const FunctionCallbackInfo<Value>& args) {
++  Environment* env = Environment::GetCurrent(args);
++#if !defined(__linux__)
++  args.GetReturnValue().Set(UV_ENOTSUP);
++  return;
++#else
++  if (!env->is_main_thread()) {
++    args.GetReturnValue().Set(UV_ENOTSUP);
++    return;
++  }
++  uint64_t timeout_ms = 1000;
++  if (args.Length() > 0 && args[0]->IsNumber()) {
++    timeout_ms = static_cast<uint64_t>(
++        args[0]->IntegerValue(env->context()).FromMaybe(1000));
++  }
++  double* stats = nullptr;
++  if (args.Length() > 1 && args[1]->IsFloat64Array()) {
++    Local<Float64Array> arr = args[1].As<Float64Array>();
++    if (arr->Length() >= 5) {
++      stats = static_cast<double*>(arr->Buffer()->Data()) +
++              arr->ByteOffset() / sizeof(double);
++    }
++  }
++  auto ms_since = [](uint64_t t0) { return (uv_hrtime() - t0) / 1e6; };
++
++  NodePlatform* platform = per_process::v8_platform.Platform();
++  CHECK_NOT_NULL(platform);
++  uv_loop_t* loop = env->event_loop();
++
++  uint64_t t = uv_hrtime();
++  int err = platform->PrepareFork(timeout_ms);
++  if (stats != nullptr) stats[0] = ms_since(t);
++  if (err != 0) {
++    args.GetReturnValue().Set(err);
++    return;
++  }
++
++  t = uv_hrtime();
++  err = uv_threadpool_stop();
++  if (stats != nullptr) stats[1] = ms_since(t);
++  // Checked once the pool is stopped, so no more completions can land.
++  if (err == 0 && LoopHasPendingWorkCallbacks(loop)) err = UV_EBUSY;
++  if (err != 0) {
++    platform->AfterFork();
++    args.GetReturnValue().Set(err);
++    return;
++  }
++
++  t = uv_hrtime();
++  size_t threads = SettledThreadCount(timeout_ms);
++  if (stats != nullptr) stats[2] = ms_since(t);
++  if (threads != 1) {
++    platform->AfterFork();
++    args.GetReturnValue().Set(UV_EAGAIN);
++    return;
++  }
++
++  t = uv_hrtime();
++  pid_t pid = ::fork();
++  if (stats != nullptr) stats[3] = ms_since(t);
++  if (pid < 0) {
++    int e = -errno;
++    platform->AfterFork();
++    args.GetReturnValue().Set(e);
++    return;
++  }
++
++  t = uv_hrtime();
++  if (pid == 0) {
++    // First thing in the child: new epoll instance, wakeup fds and signal
++    // pipe; watchers are re-registered on the next loop iteration.
++    CHECK_EQ(0, uv_loop_fork(loop));
++  }
++  platform->AfterFork();
++  // The libuv pool restarts lazily on first use, in both processes.
++  if (stats != nullptr) stats[4] = ms_since(t);
++  args.GetReturnValue().Set(static_cast<int32_t>(pid));
++#endif  // __linux__
++}
++
++static void Initialize(Local<Object> target,
++                       Local<Value> unused,
++                       Local<Context> context,
++                       void* priv) {
++  SetMethod(context, target, "forkForTesting", ForkForTesting);
++  SetMethod(context, target, "threads", Threads);
++}
++
++static void RegisterExternalReferences(ExternalReferenceRegistry* registry) {
++  registry->Register(ForkForTesting);
++  registry->Register(Threads);
++}
++
++}  // namespace fork
++}  // namespace node
++
++NODE_BINDING_CONTEXT_AWARE_INTERNAL(fork, node::fork::Initialize)
++NODE_BINDING_EXTERNAL_REFERENCE(fork, node::fork::RegisterExternalReferences)
+-- 
+2.51.0
+

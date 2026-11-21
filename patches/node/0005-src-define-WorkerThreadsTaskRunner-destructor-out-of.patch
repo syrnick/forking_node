@@ -1,0 +1,46 @@
+From 0c48c8a0a028ab61a05c17047899a33b809fedda Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Thu, 19 Nov 2026 21:48:06 -0800
+Subject: [PATCH 05/10] src: define WorkerThreadsTaskRunner destructor out of
+ line
+
+DelayedTaskScheduler is only a complete type in node_platform.cc, so code
+outside it (the cctest for StopThreads/StartThreads) can't instantiate the
+implicit inline destructor.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ src/node_platform.cc | 2 ++
+ src/node_platform.h  | 2 ++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/src/node_platform.cc b/src/node_platform.cc
+index ac8860a2..418040e5 100644
+--- a/src/node_platform.cc
++++ b/src/node_platform.cc
+@@ -291,6 +291,8 @@ WorkerThreadsTaskRunner::WorkerThreadsTaskRunner(
+   number_of_threads_ = worker_thread_count_ + 1;
+ }
+ 
++WorkerThreadsTaskRunner::~WorkerThreadsTaskRunner() = default;
++
+ void WorkerThreadsTaskRunner::StartWorkerThreads(int count) {
+   Mutex platform_workers_mutex;
+   ConditionVariable platform_workers_ready;
+diff --git a/src/node_platform.h b/src/node_platform.h
+index 8a5cffe3..cd2117aa 100644
+--- a/src/node_platform.h
++++ b/src/node_platform.h
+@@ -198,6 +198,8 @@ class WorkerThreadsTaskRunner {
+  public:
+   explicit WorkerThreadsTaskRunner(int thread_pool_size,
+                                    PlatformDebugLogLevel debug_log_level);
++  // Out of line: DelayedTaskScheduler is only complete in node_platform.cc.
++  ~WorkerThreadsTaskRunner();
+ 
+   void PostTask(v8::TaskPriority priority,
+                 std::unique_ptr<v8::Task> task,
+-- 
+2.51.0
+

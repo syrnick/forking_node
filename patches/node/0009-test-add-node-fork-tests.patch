@@ -1,0 +1,544 @@
+From 107083deb92fe71cbe6b31e46e0d02f794354ebc Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Fri, 20 Nov 2026 10:30:31 -0800
+Subject: [PATCH 09/10] test: add node:fork tests
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ test/common/fork.js                          | 69 ++++++++++++++++
+ test/parallel/test-fork-api.js               | 69 ++++++++++++++++
+ test/parallel/test-fork-hooks.js             | 83 ++++++++++++++++++++
+ test/parallel/test-fork-module.js            | 34 ++++++++
+ test/parallel/test-fork-random.js            | 72 +++++++++++++++++
+ test/parallel/test-fork-refusals.js          | 69 ++++++++++++++++
+ test/parallel/test-internal-fork-refusals.js | 17 +++-
+ test/parallel/test-internal-fork.js          | 10 +--
+ 8 files changed, 414 insertions(+), 9 deletions(-)
+ create mode 100644 test/common/fork.js
+ create mode 100644 test/parallel/test-fork-api.js
+ create mode 100644 test/parallel/test-fork-hooks.js
+ create mode 100644 test/parallel/test-fork-module.js
+ create mode 100644 test/parallel/test-fork-random.js
+ create mode 100644 test/parallel/test-fork-refusals.js
+
+diff --git a/test/common/fork.js b/test/common/fork.js
+new file mode 100644
+index 00000000..b5082878
+--- /dev/null
++++ b/test/common/fork.js
+@@ -0,0 +1,69 @@
++'use strict';
++// Helpers for node:fork tests (Linux only).
++
++const fs = require('fs');
++const path = require('path');
++const tmpdir = require('./tmpdir');
++
++// Waits for an unreaped child to exit; returns its exit code. Node has no
++// waitpid(); /proc/<pid>/stat shows a zombie ('Z') and, since Linux 3.5,
++// its exit status as the last field.
++async function childExitCode(pid) {
++  for (let i = 0; i < 10000; i++) {
++    let stat;
++    try {
++      stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
++    } catch {
++      return null;
++    }
++    const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
++    if (fields[0] === 'Z') {
++      const status = Number(fields[fields.length - 1]);
++      return (status >> 8) & 0xff;
++    }
++    await new Promise((r) => setTimeout(r, 2));
++  }
++  throw new Error(`child ${pid} did not exit`);
++}
++
++// PIDs of this process's children (all threads), from /proc.
++function childPids() {
++  const pids = [];
++  for (const tid of fs.readdirSync('/proc/self/task')) {
++    const f = `/proc/self/task/${tid}/children`;
++    if (!fs.existsSync(f)) return null;  // CONFIG_PROC_CHILDREN not set.
++    for (const p of fs.readFileSync(f, 'utf8').trim().split(/\s+/)) {
++      if (p) pids.push(Number(p));
++    }
++  }
++  return pids;
++}
++
++let seq = 0;
++
++// Calls forkFn() (returns a PID in the parent, 0 in the child). The child
++// runs childFn, reports its result through a file, and exits without
++// running the parent's exit checks. The parent gets
++// { pid, code, result, error }. tmpdir must have been refreshed.
++async function forkAndCollect(forkFn, childFn) {
++  const file = path.join(tmpdir.path, `fork-${process.pid}-${seq++}.json`);
++  const pid = forkFn();
++  if (pid === 0) {
++    let out;
++    try {
++      out = { result: await childFn() };
++    } catch (e) {
++      out = { error: String(e?.stack || e) };
++    }
++    fs.writeFileSync(file, JSON.stringify(out));
++    // common.mustCall() bookkeeping was copied from the parent and would
++    // fail its exit check here.
++    process.removeAllListeners('exit');
++    process.exit(0);
++  }
++  const code = await childExitCode(pid);
++  const out = JSON.parse(fs.readFileSync(file, 'utf8'));
++  return { pid, code, ...out };
++}
++
++module.exports = { childExitCode, childPids, forkAndCollect };
+diff --git a/test/parallel/test-fork-api.js b/test/parallel/test-fork-api.js
+new file mode 100644
+index 00000000..c6319a23
+--- /dev/null
++++ b/test/parallel/test-fork-api.js
+@@ -0,0 +1,69 @@
++// Flags: --experimental-fork --expose-internals --expose-gc --no-warnings
++'use strict';
++// node:fork smoke test: a child runs JS, timers, promises, the thread pool
++// and an HTTP server; process.pid is updated; both gc settings work.
++const common = require('../common');
++if (!common.isLinux) common.skip('node:fork is Linux-only');
++if (!common.hasCrypto) common.skip('missing crypto');
++
++const assert = require('assert');
++const crypto = require('crypto');
++const fs = require('fs');
++const http = require('http');
++const zlib = require('zlib');
++const tmpdir = require('../common/tmpdir');
++const { forkAndCollect } = require('../common/fork');
++const { fork } = require('node:fork');
++const { lastStats } = require('internal/fork');
++const { internalBinding } = require('internal/test/binding');
++const { threads } = internalBinding('fork');
++
++tmpdir.refresh();
++
++const platformThreads = (list) =>
++  list.filter((t) => /node-V8Worker|DelayedTaskSche/.test(t)).length;
++
++async function childWork() {
++  const out = { pid: process.pid, ppid: process.ppid, threads: threads() };
++  await new Promise((r) => setTimeout(r, 5));
++  out.pbkdf2 = (await new Promise((resolve, reject) =>
++    crypto.pbkdf2('pw', 'salt', 1000, 32, 'sha256',
++                  (e, k) => (e ? reject(e) : resolve(k)))))
++    .equals(crypto.pbkdf2Sync('pw', 'salt', 1000, 32, 'sha256'));
++  out.readFile = (await fs.promises.readFile(__filename, 'utf8')).length > 0;
++  out.gzip = zlib.gunzipSync(await new Promise((resolve, reject) =>
++    zlib.gzip('hello', (e, b) => (e ? reject(e) : resolve(b))))).toString();
++  for (let i = 0; i < 20; i++) globalThis.gc();
++  const server = http.createServer((req, res) => res.end(String(process.pid)));
++  await new Promise((r) => server.listen(0, '127.0.0.1', r));
++  out.http = await new Promise((resolve, reject) => {
++    http.get({ port: server.address().port, host: '127.0.0.1' }, (res) => {
++      let body = '';
++      res.on('data', (c) => (body += c));
++      res.on('end', () => resolve(body));
++    }).on('error', reject);
++  });
++  server.close();
++  return out;
++}
++
++(async () => {
++  for (const gc of [true, false]) {
++    const r = await forkAndCollect(() => fork({ gc }), childWork);
++    assert.strictEqual(r.code, 0);
++    assert.strictEqual(r.error, undefined);
++    const c = r.result;
++    assert.strictEqual(c.pid, r.pid);
++    assert.notStrictEqual(c.pid, process.pid);
++    assert.strictEqual(c.ppid, process.pid);
++    assert.strictEqual(c.http, String(r.pid));
++    assert.strictEqual(c.pbkdf2, true);
++    assert.strictEqual(c.readFile, true);
++    assert.strictEqual(c.gzip, 'hello');
++    assert.strictEqual(platformThreads(c.threads), 5);
++    // Parent: threads restarted; timings recorded, no refusal reason.
++    assert.strictEqual(platformThreads(threads()), 5);
++    assert(lastStats.every((x) => x >= 0));
++    assert.strictEqual(lastStats[lastStats.length - 1], 0);
++  }
++})().then(common.mustCall());
+diff --git a/test/parallel/test-fork-hooks.js b/test/parallel/test-fork-hooks.js
+new file mode 100644
+index 00000000..a38ee731
+--- /dev/null
++++ b/test/parallel/test-fork-hooks.js
+@@ -0,0 +1,83 @@
++// Flags: --experimental-fork --expose-internals --no-warnings
++'use strict';
++// beforeFork/afterFork order, error handling and re-entrancy.
++const common = require('../common');
++if (!common.isLinux) common.skip('node:fork is Linux-only');
++
++const assert = require('assert');
++const tmpdir = require('../common/tmpdir');
++const { childExitCode, childPids, forkAndCollect } = require('../common/fork');
++const { fork, beforeFork, afterFork } = require('node:fork');
++const { internalBinding } = require('internal/test/binding');
++const { threads } = internalBinding('fork');
++
++tmpdir.refresh();
++
++const platformThreads = () =>
++  threads().filter((t) => /node-V8Worker|DelayedTaskSche/.test(t)).length;
++
++assert.throws(() => beforeFork(1), { code: 'ERR_INVALID_ARG_TYPE' });
++assert.throws(() => afterFork('x'), { code: 'ERR_INVALID_ARG_TYPE' });
++assert.throws(() => fork(null), { code: 'ERR_INVALID_ARG_TYPE' });
++assert.throws(() => fork({ gc: 1 }), { code: 'ERR_INVALID_ARG_TYPE' });
++assert.throws(() => fork({ timeout: -1 }), { code: 'ERR_OUT_OF_RANGE' });
++
++const log = [];
++let failBefore = null;
++let failAfter = null;
++let reenter = false;
++beforeFork(() => log.push('before1'));
++beforeFork(() => {
++  log.push('before2');
++  if (failBefore) throw failBefore;
++  if (reenter) fork();
++});
++afterFork(() => log.push(`after1:${process.pid}`));
++afterFork(() => {
++  log.push('after2');
++  if (failAfter) throw failAfter;
++});
++
++(async () => {
++  // Hooks run once per fork, in order: before* in the parent, after* in the
++  // child, after process.pid is updated and before fork() returns.
++  let r = await forkAndCollect(fork, () => log.slice());
++  assert.strictEqual(r.code, 0);
++  assert.strictEqual(r.error, undefined);
++  assert.deepStrictEqual(r.result, ['before1', 'before2', `after1:${r.pid}`, 'after2']);
++  assert.deepStrictEqual(log, ['before1', 'before2']);
++
++  // A throwing beforeFork hook: the error propagates, nothing is forked,
++  // and the platform is untouched.
++  log.length = 0;
++  failBefore = new Error('no fork');
++  const childrenBefore = childPids();
++  assert.throws(() => fork(), failBefore);
++  failBefore = null;
++  assert.deepStrictEqual(log, ['before1', 'before2']);
++  assert.strictEqual(platformThreads(), 5);
++  if (childrenBefore !== null) {
++    assert.deepStrictEqual(childPids(), childrenBefore);
++  }
++
++  // fork() from a hook is refused; the outer fork() is aborted.
++  log.length = 0;
++  reenter = true;
++  assert.throws(() => fork(), { code: 'ERR_INVALID_STATE' });
++  reenter = false;
++  assert.strictEqual(platformThreads(), 5);
++
++  // A throwing afterFork hook: fork() throws in the child only.
++  failAfter = new Error('child setup failed');
++  let pid;
++  try {
++    pid = fork();
++  } catch (e) {
++    // Only the child gets here.
++    process.removeAllListeners('exit');
++    process.exit(e === failAfter ? 42 : 1);
++  }
++  failAfter = null;
++  assert(pid > 0);
++  assert.strictEqual(await childExitCode(pid), 42);
++})().then(common.mustCall());
+diff --git a/test/parallel/test-fork-module.js b/test/parallel/test-fork-module.js
+new file mode 100644
+index 00000000..ecc5093c
+--- /dev/null
++++ b/test/parallel/test-fork-module.js
+@@ -0,0 +1,34 @@
++'use strict';
++// node:fork is gated by --experimental-fork, which also keeps the
++// inspector's SIGUSR1 thread from starting.
++require('../common');
++const { spawnSyncAndAssert } = require('../common/child_process');
++
++spawnSyncAndAssert(process.execPath, [
++  '-e',
++  `const assert = require('assert');
++   const { builtinModules } = require('module');
++   assert(!builtinModules.includes('node:fork'));
++   assert.throws(() => require('node:fork'), { code: 'ERR_UNKNOWN_BUILTIN_MODULE' });
++   assert.throws(() => require('fork'), { code: 'MODULE_NOT_FOUND' });`,
++], { status: 0 });
++
++spawnSyncAndAssert(process.execPath, [
++  '--experimental-fork',
++  '-e',
++  `const assert = require('assert');
++   const m = require('node:fork');
++   assert.deepStrictEqual(Object.keys(m).sort(), ['afterFork', 'beforeFork', 'fork']);
++   assert.throws(() => require('fork'), { code: 'MODULE_NOT_FOUND' });`,
++], { status: 0, stderr: /ExperimentalWarning: node:fork is an experimental feature/ });
++
++if (process.platform === 'linux' && process.features.inspector) {
++  const list = `require('internal/test/binding').internalBinding('fork').threads()
++                 .some((t) => t.endsWith(':SignalInspector'))`;
++  spawnSyncAndAssert(process.execPath, [
++    '--expose-internals', '--no-warnings', '-p', list,
++  ], { status: 0, stdout: /^true$/m });
++  spawnSyncAndAssert(process.execPath, [
++    '--experimental-fork', '--expose-internals', '--no-warnings', '-p', list,
++  ], { status: 0, stdout: /^false$/m });
++}
+diff --git a/test/parallel/test-fork-random.js b/test/parallel/test-fork-random.js
+new file mode 100644
+index 00000000..4d55741e
+--- /dev/null
++++ b/test/parallel/test-fork-random.js
+@@ -0,0 +1,72 @@
++// Flags: --experimental-fork --no-warnings
++'use strict';
++// Children don't share random number streams with each other or with the
++// parent.
++const common = require('../common');
++if (!common.isLinux) common.skip('node:fork is Linux-only');
++if (!common.hasCrypto) common.skip('missing crypto');
++
++const assert = require('assert');
++const crypto = require('crypto');
++const tmpdir = require('../common/tmpdir');
++const { forkAndCollect } = require('../common/fork');
++const { spawnSyncAndAssert } = require('../common/child_process');
++const { fork } = require('node:fork');
++
++tmpdir.refresh();
++
++function sample() {
++  return {
++    mathRandom: [Math.random(), Math.random(), Math.random()].join(),
++    // Separate context: Math.random state is per native context.
++    vmMathRandom: require('vm').runInContext('Math.random()', vmContext),
++    uuid: [crypto.randomUUID(), crypto.randomUUID()].join(),
++    uuidv7: crypto.randomUUIDv7().slice(13),  // Skip the timestamp.
++    randomInt: [crypto.randomInt(2 ** 47), crypto.randomInt(2 ** 47)].join(),
++    randomBytes: crypto.randomBytes(16).toString('hex'),
++  };
++}
++
++// Fill every cache before forking.
++const vmContext = require('vm').createContext({});
++sample();
++
++(async () => {
++  const results = [];
++  for (let i = 0; i < 3; i++) {
++    const r = await forkAndCollect(() => fork({ gc: i % 2 === 0 }), sample);
++    assert.strictEqual(r.code, 0);
++    assert.strictEqual(r.error, undefined);
++    results.push(r.result);
++  }
++  results.push(sample());  // The parent's own next values.
++  for (const key of Object.keys(results[0])) {
++    const values = results.map((r) => r[key]);
++    assert.strictEqual(new Set(values).size, values.length,
++                       `${key} repeated across processes: ${values}`);
++  }
++})().then(common.mustCall());
++
++// With --random-seed, Math.random is deterministic, and stays so in
++// children: every child restarts the seeded sequence.
++const script = `
++  const { fork } = require('node:fork');
++  const first = Math.random();
++  for (let i = 0; i < 2; i++) {
++    const pid = fork();
++    if (pid === 0) { console.log(Math.random()); process.exit(0); }
++    // Wait for the child's line before forking the next one.
++    const t = Date.now(); while (Date.now() - t < 200);
++  }
++  console.log('first', first);
++`;
++spawnSyncAndAssert(process.execPath,
++                   ['--experimental-fork', '--no-warnings', '--random-seed=42', '-e', script],
++                   {
++                     status: 0,
++                     stdout(output) {
++                       const lines = output.trim().split('\n');
++                       const first = lines.pop().split(' ')[1];
++                       assert.deepStrictEqual(lines, [first, first]);
++                     },
++                   });
+diff --git a/test/parallel/test-fork-refusals.js b/test/parallel/test-fork-refusals.js
+new file mode 100644
+index 00000000..141eccb7
+--- /dev/null
++++ b/test/parallel/test-fork-refusals.js
+@@ -0,0 +1,69 @@
++// Flags: --experimental-fork --expose-internals --no-warnings
++'use strict';
++// fork() refuses, without forking, when the process isn't safe to fork.
++const common = require('../common');
++if (!common.isLinux) common.skip('node:fork is Linux-only');
++
++const assert = require('assert');
++const crypto = require('crypto');
++const { Worker } = require('worker_threads');
++const tmpdir = require('../common/tmpdir');
++const { forkAndCollect } = require('../common/fork');
++const { fork } = require('node:fork');
++const { internalBinding } = require('internal/test/binding');
++const { threads } = internalBinding('fork');
++
++tmpdir.refresh();
++
++const platformThreads = () =>
++  threads().filter((t) => /node-V8Worker|DelayedTaskSche/.test(t)).length;
++
++function assertRefused(code, message) {
++  assert.throws(() => fork(), (e) => {
++    assert.strictEqual(e.code, code);
++    assert.strictEqual(e.syscall, 'fork');
++    assert.match(e.message, message);
++    return true;
++  });
++  assert.strictEqual(platformThreads(), 5);  // Restarted, or never stopped.
++}
++
++(async () => {
++  // Thread pool work running.
++  const done = new Promise((resolve) =>
++    crypto.pbkdf2('pw', 'salt', 2e6, 32, 'sha256', common.mustSucceed(resolve)));
++  assertRefused('EBUSY', /thread pool work is queued or running/);
++  await done;
++
++  // A live worker_threads Worker.
++  const w = new Worker('require("worker_threads").parentPort.once("message", () => {})',
++                       { eval: true });
++  await new Promise((resolve) => w.once('online', resolve));
++  assertRefused('EAGAIN', /worker_threads/);
++  w.postMessage('done');
++  await new Promise((resolve) => w.once('exit', resolve));
++
++  // Off the main thread.
++  const inWorker = new Worker(`
++    const { parentPort } = require('worker_threads');
++    try { require('node:fork').fork(); parentPort.postMessage('forked'); }
++    catch (e) { parentPort.postMessage(e.code); }`, { eval: true });
++  const [code] = await Promise.all([
++    new Promise((resolve) => inWorker.once('message', resolve)),
++    new Promise((resolve) => inWorker.once('exit', resolve)),
++  ]);
++  assert.strictEqual(code, 'ENOTSUP');
++
++  // An active inspector.
++  if (process.features.inspector) {
++    const inspector = require('inspector');
++    inspector.open(0, '127.0.0.1', false);
++    assertRefused('EAGAIN', /inspector/);
++    inspector.close();
++  }
++
++  // Once the obstacles are gone, fork() works.
++  const r = await forkAndCollect(() => fork(), () => process.pid);
++  assert.strictEqual(r.code, 0);
++  assert.strictEqual(r.result, r.pid);
++})().then(common.mustCall());
+diff --git a/test/parallel/test-internal-fork-refusals.js b/test/parallel/test-internal-fork-refusals.js
+index bac7b023..ce9fc4e1 100644
+--- a/test/parallel/test-internal-fork-refusals.js
++++ b/test/parallel/test-internal-fork-refusals.js
+@@ -1,6 +1,7 @@
+ // Flags: --expose-internals --no-warnings
+ 'use strict';
+-// forkForTesting() refuses, without forking, while other threads exist.
++// internalBinding('fork').fork() refuses, without forking, while other
++// threads or isolates exist.
+ const common = require('../common');
+ if (!common.isLinux) common.skip('fork support is Linux-only');
+ if (!process.features.inspector) common.skip('needs the inspector signal thread');
+@@ -8,22 +9,30 @@ if (!process.features.inspector) common.skip('needs the inspector signal thread'
+ const assert = require('assert');
+ const { Worker } = require('worker_threads');
+ const { internalBinding } = require('internal/test/binding');
+-const { forkForTesting, threads } = internalBinding('fork');
++const { fork, threads, kStatsLength } = internalBinding('fork');
+ const { UV_EAGAIN } = internalBinding('uv');
+ 
++const stats = new Float64Array(kStatsLength);
++const reason = () => stats[kStatsLength - 1];
++const kOtherIsolates = 3;
++const kOtherThreads = 8;
++
+ const platformThreads = () =>
+   threads().filter((t) => /node-V8Worker|DelayedTaskSche/.test(t)).length;
+ 
+ // Without --disable-sigusr1 the inspector's signal thread is running.
+ assert(threads().some((t) => t.endsWith(':SignalInspector')));
+-assert.strictEqual(forkForTesting(1000), UV_EAGAIN);
++assert.strictEqual(fork(1000, false, stats), UV_EAGAIN);
++assert.strictEqual(reason(), kOtherThreads);
+ assert.strictEqual(platformThreads(), 5);  // Restarted after the refusal.
+ 
+ // A live worker_threads worker is refused the same way.
+ const w = new Worker('require("worker_threads").parentPort.once("message", () => {})',
+                      { eval: true });
+ w.on('online', common.mustCall(() => {
+-  assert.strictEqual(forkForTesting(1000), UV_EAGAIN);
++  // Refused before anything is stopped.
++  assert.strictEqual(fork(1000, false, stats), UV_EAGAIN);
++  assert.strictEqual(reason(), kOtherIsolates);
+   assert.strictEqual(platformThreads(), 5);
+   w.postMessage('done');
+ }));
+diff --git a/test/parallel/test-internal-fork.js b/test/parallel/test-internal-fork.js
+index 6bd61671..3c0b0fb9 100644
+--- a/test/parallel/test-internal-fork.js
++++ b/test/parallel/test-internal-fork.js
+@@ -1,6 +1,6 @@
+ // Flags: --expose-internals --disable-sigusr1 --expose-gc --no-warnings
+ 'use strict';
+-// internalBinding('fork').forkForTesting(): the platform-level fork sequence.
++// internalBinding('fork').fork(): the native fork sequence.
+ const common = require('../common');
+ if (!common.isLinux) common.skip('fork support is Linux-only');
+ 
+@@ -10,7 +10,7 @@ const fs = require('fs');
+ const path = require('path');
+ const tmpdir = require('../common/tmpdir');
+ const { internalBinding } = require('internal/test/binding');
+-const { forkForTesting, threads } = internalBinding('fork');
++const { fork, threads, kStatsLength } = internalBinding('fork');
+ const { UV_EBUSY } = internalBinding('uv');
+ 
+ tmpdir.refresh();
+@@ -46,13 +46,13 @@ const platformThreads = (list) =>
+   // Work running in the libuv pool: refused, nothing changes.
+   const pbkdf2Done = new Promise((resolve) =>
+     crypto.pbkdf2('pw', 'salt', 2e6, 32, 'sha256', common.mustSucceed(resolve)));
+-  assert.strictEqual(forkForTesting(1000), UV_EBUSY);
++  assert.strictEqual(fork(1000, false), UV_EBUSY);
+   assert.strictEqual(platformThreads(threads()), 5);
+   await pbkdf2Done;
+ 
+   const resultFile = path.join(tmpdir.path, 'child.json');
+-  const stats = new Float64Array(5);
+-  const pid = forkForTesting(1000, stats);
++  const stats = new Float64Array(kStatsLength);
++  const pid = fork(1000, true, stats);
+   assert(pid >= 0, `fork failed: ${pid}`);
+ 
+   if (pid === 0) {
+-- 
+2.51.0
+

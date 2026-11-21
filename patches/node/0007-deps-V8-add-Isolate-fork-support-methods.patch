@@ -1,0 +1,131 @@
+From 11f054dd09c495cbcf03f6aecca0feccda50d96f Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Fri, 20 Nov 2026 10:30:31 -0800
+Subject: [PATCH 07/10] deps: V8: add Isolate fork-support methods
+
+PrepareForFork(collect_garbage): optional full GC, finish sweeping,
+flush the concurrent optimizing compilers.
+GetLocalHeapCount(): LocalHeaps registered with the isolate safepoint.
+ReseedRandomNumberGenerators(): reseed the isolate RNG from the entropy
+source (unless --random-seed) and reset Math.random in every native
+context.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ deps/v8/include/v8-isolate.h | 25 +++++++++++++++++++++++++
+ deps/v8/src/api/api.cc       | 35 +++++++++++++++++++++++++++++++++++
+ deps/v8/src/heap/safepoint.h |  8 ++++++++
+ 3 files changed, 68 insertions(+)
+
+diff --git a/deps/v8/include/v8-isolate.h b/deps/v8/include/v8-isolate.h
+index f929f13a..680bc39c 100644
+--- a/deps/v8/include/v8-isolate.h
++++ b/deps/v8/include/v8-isolate.h
+@@ -1493,6 +1493,31 @@ class V8_EXPORT Isolate {
+    */
+   void LowMemoryNotification();
+ 
++  /**
++   * Fork support (Node fork-worker patch series). Call on the isolate's
++   * thread, before stopping the platform's worker threads. If
++   * |collect_garbage|, performs a full GC and finishes sweeping. Always
++   * flushes the concurrent optimizing compilers: queued jobs are dropped and
++   * running jobs are waited for, so no compile job holds heap state across a
++   * fork().
++   */
++  void PrepareForFork(bool collect_garbage);
++
++  /**
++   * Fork support: the number of LocalHeaps registered with this isolate's
++   * safepoint. Exactly 1 (the main thread) when no background thread is
++   * attached to the heap.
++   */
++  size_t GetLocalHeapCount();
++
++  /**
++   * Fork support: call in a forked child. Reseeds the isolate's random
++   * number generators from the entropy source (unless --random-seed is set)
++   * and resets Math.random in every native context, so sibling processes
++   * don't share a Math.random sequence.
++   */
++  void ReseedRandomNumberGenerators();
++
+   /**
+    * Optional notification that a context has been disposed. V8 uses these
+    * notifications to guide the GC heuristic and cancel FinalizationRegistry
+diff --git a/deps/v8/src/api/api.cc b/deps/v8/src/api/api.cc
+index eb3cd7de..202f18ab 100644
+--- a/deps/v8/src/api/api.cc
++++ b/deps/v8/src/api/api.cc
+@@ -74,6 +74,7 @@
+ #include "src/heap/heap-layout-inl.h"
+ #include "src/heap/heap-write-barrier.h"
+ #include "src/heap/safepoint.h"
++#include "src/numbers/math-random.h"
+ #include "src/heap/visit-object.h"
+ #include "src/init/bootstrapper.h"
+ #include "src/init/icu_util.h"
+@@ -10639,6 +10640,40 @@ void Isolate::LowMemoryNotification() {
+   }
+ }
+ 
++void Isolate::PrepareForFork(bool collect_garbage) {
++  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
++  i::Heap* heap = i_isolate->heap();
++  if (collect_garbage) {
++    heap->PreciseCollectAllGarbage(i::GCFlag::kNoFlags,
++                                   i::GarbageCollectionReason::kUnknown);
++  }
++  heap->CompleteSweepingFull(i::CompleteSweepingReason::kFreeze);
++  i_isolate->AbortConcurrentOptimization(i::BlockingBehavior::kBlock);
++}
++
++size_t Isolate::GetLocalHeapCount() {
++  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
++  return i_isolate->heap()->safepoint()->CountLocalHeaps();
++}
++
++void Isolate::ReseedRandomNumberGenerators() {
++  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
++  if (i::v8_flags.random_seed == 0) {
++    // A default-constructed generator seeds itself from the entropy source.
++    base::RandomNumberGenerator fresh;
++    i_isolate->random_number_generator()->SetSeed(fresh.NextInt64());
++    if (i::v8_flags.fuzzer_random_seed == 0) {
++      i_isolate->fuzzer_rng()->SetSeed(fresh.NextInt64());
++    }
++  }
++  i::DisallowGarbageCollection no_gc;
++  for (i::Tagged<i::Object> current = i_isolate->heap()->native_contexts_list();
++       !i::IsUndefined(current, i_isolate);
++       current = i::Cast<i::Context>(current)->next_context_link()) {
++    i::MathRandom::ResetContext(i::Cast<i::Context>(current));
++  }
++}
++
+ int Isolate::ContextDisposedNotification(bool dependant_context) {
+   i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
+   if (V8_UNLIKELY(i::v8_flags.trace_context_disposal)) {
+diff --git a/deps/v8/src/heap/safepoint.h b/deps/v8/src/heap/safepoint.h
+index 7a89391f..ceecaf44 100644
+--- a/deps/v8/src/heap/safepoint.h
++++ b/deps/v8/src/heap/safepoint.h
+@@ -46,6 +46,14 @@ class IsolateSafepoint final {
+ 
+   void AssertActive() { local_heaps_mutex_.AssertHeld(); }
+ 
++  // Number of registered local heaps (fork support).
++  size_t CountLocalHeaps() {
++    base::RecursiveMutexGuard guard(&local_heaps_mutex_);
++    size_t count = 0;
++    IterateLocalHeaps([&count](LocalHeap*) { count++; });
++    return count;
++  }
++
+   V8_EXPORT_PRIVATE void AssertMainThreadIsOnlyThread();
+ 
+   // This method ensures a safepoint for this Isolate but only if it can avoid a
+-- 
+2.51.0
+

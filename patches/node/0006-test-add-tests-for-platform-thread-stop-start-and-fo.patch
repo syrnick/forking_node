@@ -1,0 +1,415 @@
+From 7b029b09af8702b5930e0e75313dbd277a73b1a1 Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Thu, 19 Nov 2026 21:48:07 -0800
+Subject: [PATCH 06/10] test: add tests for platform thread stop/start and
+ forkForTesting()
+
+cctest PlatformForkTest: StopThreads()/StartThreads() join and restart
+every thread with a constant NumberOfWorkerThreads(); queued tasks run after
+restart; delayed tasks keep their remaining delay and fire once; a busy
+worker makes StopThreads() time out with the platform left running; 200
+stop/start cycles; tasks pending at a fork run once in each process.
+
+parallel/test-internal-fork: EBUSY while the libuv pool is busy; a forked
+child runs pool work, GC and timers and exits through process.exit(); both
+processes keep 5 platform threads. parallel/test-internal-fork-refusals:
+EAGAIN while the inspector signal thread or a worker_threads worker is
+alive, with the platform restarted afterwards.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ test/cctest/test_platform_fork.cc            | 239 +++++++++++++++++++
+ test/parallel/test-internal-fork-refusals.js |  29 +++
+ test/parallel/test-internal-fork.js          |  97 ++++++++
+ 3 files changed, 365 insertions(+)
+ create mode 100644 test/cctest/test_platform_fork.cc
+ create mode 100644 test/parallel/test-internal-fork-refusals.js
+ create mode 100644 test/parallel/test-internal-fork.js
+
+diff --git a/test/cctest/test_platform_fork.cc b/test/cctest/test_platform_fork.cc
+new file mode 100644
+index 00000000..0f01e812
+--- /dev/null
++++ b/test/cctest/test_platform_fork.cc
+@@ -0,0 +1,239 @@
++// Tests for WorkerThreadsTaskRunner::StopThreads()/StartThreads(), the
++// platform half of the fork sequence.
++
++#include "node_platform.h"
++#include "uv.h"
++
++#include <atomic>
++#include <chrono>
++#include <functional>
++#include <string>
++#include <thread>
++#include "gtest/gtest.h"
++
++#if defined(__linux__)
++#include <dirent.h>
++#include <sys/wait.h>
++#include <unistd.h>
++#endif
++
++using node::WorkerThreadsTaskRunner;
++
++namespace {
++
++class FunctionTask : public v8::Task {
++ public:
++  explicit FunctionTask(std::function<void()> fn) : fn_(std::move(fn)) {}
++  void Run() override { fn_(); }
++
++ private:
++  std::function<void()> fn_;
++};
++
++std::unique_ptr<v8::Task> Counting(std::atomic<int>* counter) {
++  return std::make_unique<FunctionTask>([counter] { (*counter)++; });
++}
++
++void Post(WorkerThreadsTaskRunner* runner, std::unique_ptr<v8::Task> task) {
++  runner->PostTask(
++      v8::TaskPriority::kUserVisible, std::move(task), v8::SourceLocation());
++}
++
++void PostDelayed(WorkerThreadsTaskRunner* runner,
++                 std::unique_ptr<v8::Task> task,
++                 double seconds) {
++  runner->PostDelayedTask(v8::TaskPriority::kUserVisible,
++                          std::move(task),
++                          v8::SourceLocation(),
++                          seconds);
++}
++
++uint64_t NowMs() { return uv_hrtime() / 1000000; }
++
++// Waits up to `timeout_ms` for `pred`.
++bool WaitFor(const std::function<bool()>& pred, uint64_t timeout_ms = 5000) {
++  const uint64_t deadline = NowMs() + timeout_ms;
++  while (!pred()) {
++    if (NowMs() > deadline) return false;
++    std::this_thread::sleep_for(std::chrono::milliseconds(1));
++  }
++  return true;
++}
++
++#if defined(__linux__)
++int ThreadCount() {
++  int n = 0;
++  DIR* d = opendir("/proc/self/task");
++  if (d == nullptr) return -1;
++  while (struct dirent* e = readdir(d)) {
++    if (e->d_name[0] != '.') n++;
++  }
++  closedir(d);
++  return n;
++}
++
++// Joined threads can stay listed briefly; wait for the count to settle.
++::testing::AssertionResult ThreadCountBecomes(int expected) {
++  if (WaitFor([&] { return ThreadCount() == expected; }, 2000)) {
++    return ::testing::AssertionSuccess();
++  }
++  return ::testing::AssertionFailure()
++         << "thread count " << ThreadCount() << ", expected " << expected;
++}
++#endif
++
++constexpr int kWorkers = 4;
++
++}  // namespace
++
++TEST(PlatformForkTest, StopAndStartJoinAndRestartThreads) {
++#if defined(__linux__)
++  const int base = ThreadCount();
++#endif
++  WorkerThreadsTaskRunner runner(kWorkers, node::PlatformDebugLogLevel::kNone);
++#if defined(__linux__)
++  EXPECT_TRUE(ThreadCountBecomes(base + kWorkers + 1));  // + scheduler
++#endif
++  const int reported = runner.NumberOfWorkerThreads();
++
++  ASSERT_EQ(0, runner.StopThreads(1000));
++  EXPECT_TRUE(runner.threads_stopped());
++  EXPECT_EQ(reported, runner.NumberOfWorkerThreads());
++#if defined(__linux__)
++  EXPECT_TRUE(ThreadCountBecomes(base));
++#endif
++
++  runner.StartThreads();
++  EXPECT_FALSE(runner.threads_stopped());
++  EXPECT_EQ(reported, runner.NumberOfWorkerThreads());
++#if defined(__linux__)
++  EXPECT_TRUE(ThreadCountBecomes(base + kWorkers + 1));
++#endif
++  runner.Shutdown();
++}
++
++TEST(PlatformForkTest, QueuedTasksRunAfterRestart) {
++  WorkerThreadsTaskRunner runner(kWorkers, node::PlatformDebugLogLevel::kNone);
++  std::atomic<int> count{0};
++  ASSERT_EQ(0, runner.StopThreads(1000));
++  for (int i = 0; i < 50; i++) Post(&runner, Counting(&count));
++  std::this_thread::sleep_for(std::chrono::milliseconds(50));
++  EXPECT_EQ(0, count.load());  // Nothing runs while stopped.
++
++  runner.StartThreads();
++  EXPECT_TRUE(WaitFor([&] { return count.load() == 50; }));
++  runner.Shutdown();
++}
++
++TEST(PlatformForkTest, DelayedTasksKeepRemainingDelay) {
++  WorkerThreadsTaskRunner runner(kWorkers, node::PlatformDebugLogLevel::kNone);
++  std::atomic<int> before_stop{0};
++  std::atomic<int> while_stopped{0};
++  PostDelayed(&runner, Counting(&before_stop), 0.3);
++  std::this_thread::sleep_for(std::chrono::milliseconds(100));
++
++  ASSERT_EQ(0, runner.StopThreads(1000));
++  PostDelayed(&runner, Counting(&while_stopped), 0.05);
++  // Past the first task's original deadline: it must not fire while stopped.
++  std::this_thread::sleep_for(std::chrono::milliseconds(400));
++  EXPECT_EQ(0, before_stop.load());
++  EXPECT_EQ(0, while_stopped.load());
++
++  const uint64_t restarted = NowMs();
++  runner.StartThreads();
++  ASSERT_TRUE(WaitFor([&] { return before_stop.load() == 1; }));
++  const uint64_t waited = NowMs() - restarted;
++  // About 200 ms were left when the threads stopped.
++  EXPECT_GE(waited, 120u);
++  EXPECT_LE(waited, 1000u);
++  EXPECT_TRUE(WaitFor([&] { return while_stopped.load() == 1; }));
++
++  std::this_thread::sleep_for(std::chrono::milliseconds(100));
++  EXPECT_EQ(1, before_stop.load());  // Fired exactly once.
++  EXPECT_EQ(1, while_stopped.load());
++  runner.Shutdown();
++}
++
++TEST(PlatformForkTest, TimeoutLeavesPlatformRunning) {
++#if defined(__linux__)
++  const int base = ThreadCount();
++#endif
++  WorkerThreadsTaskRunner runner(kWorkers, node::PlatformDebugLogLevel::kNone);
++  std::atomic<bool> started{false};
++  std::atomic<bool> release{false};
++  Post(&runner, std::make_unique<FunctionTask>([&] {
++         started = true;
++         while (!release) std::this_thread::sleep_for(std::chrono::milliseconds(1));
++       }));
++  ASSERT_TRUE(WaitFor([&] { return started.load(); }));
++
++  EXPECT_EQ(UV_ETIMEDOUT, runner.StopThreads(50));
++  EXPECT_FALSE(runner.threads_stopped());
++#if defined(__linux__)
++  // The busy worker kept running; the others were replaced.
++  EXPECT_TRUE(ThreadCountBecomes(base + kWorkers + 1));
++#endif
++
++  // The platform still runs tasks, on the replacement workers.
++  std::atomic<int> count{0};
++  for (int i = 0; i < 20; i++) Post(&runner, Counting(&count));
++  EXPECT_TRUE(WaitFor([&] { return count.load() == 20; }));
++
++  release = true;
++  ASSERT_EQ(0, runner.StopThreads(1000));
++#if defined(__linux__)
++  EXPECT_TRUE(ThreadCountBecomes(base));
++#endif
++  runner.StartThreads();
++  runner.Shutdown();
++}
++
++TEST(PlatformForkTest, ManyStopStartCycles) {
++#if defined(__linux__)
++  const int base = ThreadCount();
++#endif
++  WorkerThreadsTaskRunner runner(kWorkers, node::PlatformDebugLogLevel::kNone);
++  std::atomic<int> count{0};
++  for (int i = 0; i < 200; i++) {
++    Post(&runner, Counting(&count));
++    ASSERT_EQ(0, runner.StopThreads(1000));
++    runner.StartThreads();
++  }
++  EXPECT_TRUE(WaitFor([&] { return count.load() == 200; }));
++  runner.Shutdown();
++#if defined(__linux__)
++  EXPECT_TRUE(ThreadCountBecomes(base));
++#endif
++}
++
++#if defined(__linux__)
++// Queued and delayed tasks pending at the fork run once in each process.
++TEST(PlatformForkTest, PendingTasksRunOnceInEachProcess) {
++  WorkerThreadsTaskRunner runner(kWorkers, node::PlatformDebugLogLevel::kNone);
++  std::atomic<int> queued{0};
++  std::atomic<int> delayed{0};
++  PostDelayed(&runner, Counting(&delayed), 0.2);
++  ASSERT_EQ(0, runner.StopThreads(1000));
++  for (int i = 0; i < 10; i++) Post(&runner, Counting(&queued));
++
++  pid_t pid = fork();
++  ASSERT_GE(pid, 0);
++  runner.StartThreads();
++  bool ok = WaitFor([&] { return queued.load() == 10 && delayed.load() == 1; });
++  std::this_thread::sleep_for(std::chrono::milliseconds(300));
++  ok = ok && queued.load() == 10 && delayed.load() == 1;
++  if (pid == 0) {
++    // Child: report through the exit status; gtest output here would be
++    // interleaved with the parent's.
++    runner.Shutdown();
++    _exit(ok ? 0 : 1);
++  }
++
++  EXPECT_TRUE(ok) << "parent: queued=" << queued << " delayed=" << delayed;
++  int status = 0;
++  ASSERT_EQ(pid, waitpid(pid, &status, 0));
++  EXPECT_TRUE(WIFEXITED(status));
++  EXPECT_EQ(0, WEXITSTATUS(status)) << "child saw wrong task counts";
++  runner.Shutdown();
++}
++#endif
+diff --git a/test/parallel/test-internal-fork-refusals.js b/test/parallel/test-internal-fork-refusals.js
+new file mode 100644
+index 00000000..bac7b023
+--- /dev/null
++++ b/test/parallel/test-internal-fork-refusals.js
+@@ -0,0 +1,29 @@
++// Flags: --expose-internals --no-warnings
++'use strict';
++// forkForTesting() refuses, without forking, while other threads exist.
++const common = require('../common');
++if (!common.isLinux) common.skip('fork support is Linux-only');
++if (!process.features.inspector) common.skip('needs the inspector signal thread');
++
++const assert = require('assert');
++const { Worker } = require('worker_threads');
++const { internalBinding } = require('internal/test/binding');
++const { forkForTesting, threads } = internalBinding('fork');
++const { UV_EAGAIN } = internalBinding('uv');
++
++const platformThreads = () =>
++  threads().filter((t) => /node-V8Worker|DelayedTaskSche/.test(t)).length;
++
++// Without --disable-sigusr1 the inspector's signal thread is running.
++assert(threads().some((t) => t.endsWith(':SignalInspector')));
++assert.strictEqual(forkForTesting(1000), UV_EAGAIN);
++assert.strictEqual(platformThreads(), 5);  // Restarted after the refusal.
++
++// A live worker_threads worker is refused the same way.
++const w = new Worker('require("worker_threads").parentPort.once("message", () => {})',
++                     { eval: true });
++w.on('online', common.mustCall(() => {
++  assert.strictEqual(forkForTesting(1000), UV_EAGAIN);
++  assert.strictEqual(platformThreads(), 5);
++  w.postMessage('done');
++}));
+diff --git a/test/parallel/test-internal-fork.js b/test/parallel/test-internal-fork.js
+new file mode 100644
+index 00000000..6bd61671
+--- /dev/null
++++ b/test/parallel/test-internal-fork.js
+@@ -0,0 +1,97 @@
++// Flags: --expose-internals --disable-sigusr1 --expose-gc --no-warnings
++'use strict';
++// internalBinding('fork').forkForTesting(): the platform-level fork sequence.
++const common = require('../common');
++if (!common.isLinux) common.skip('fork support is Linux-only');
++
++const assert = require('assert');
++const crypto = require('crypto');
++const fs = require('fs');
++const path = require('path');
++const tmpdir = require('../common/tmpdir');
++const { internalBinding } = require('internal/test/binding');
++const { forkForTesting, threads } = internalBinding('fork');
++const { UV_EBUSY } = internalBinding('uv');
++
++tmpdir.refresh();
++
++// Waits for an unreaped child to exit; returns its exit code. Node has no
++// waitpid(); /proc/<pid>/stat shows a zombie ('Z') and, since Linux 3.5,
++// its exit status as the last field.
++async function childExitCode(pid) {
++  for (let i = 0; i < 10000; i++) {
++    let stat;
++    try {
++      stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
++    } catch {
++      return null;
++    }
++    const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
++    if (fields[0] === 'Z') {
++      const status = Number(fields[fields.length - 1]);
++      return (status >> 8) & 0xff;
++    }
++    await new Promise((r) => setTimeout(r, 2));
++  }
++  throw new Error(`child ${pid} did not exit`);
++}
++
++const platformThreads = (list) =>
++  list.filter((t) => /node-V8Worker|DelayedTaskSche/.test(t)).length;
++
++(async () => {
++  const before = threads();
++  assert.strictEqual(platformThreads(before), 5);
++
++  // Work running in the libuv pool: refused, nothing changes.
++  const pbkdf2Done = new Promise((resolve) =>
++    crypto.pbkdf2('pw', 'salt', 2e6, 32, 'sha256', common.mustSucceed(resolve)));
++  assert.strictEqual(forkForTesting(1000), UV_EBUSY);
++  assert.strictEqual(platformThreads(threads()), 5);
++  await pbkdf2Done;
++
++  const resultFile = path.join(tmpdir.path, 'child.json');
++  const stats = new Float64Array(5);
++  const pid = forkForTesting(1000, stats);
++  assert(pid >= 0, `fork failed: ${pid}`);
++
++  if (pid === 0) {
++    // Child. Report through a file and the exit code; no assertions here.
++    const out = { threads: threads() };
++    try {
++      const key = await new Promise((resolve, reject) =>
++        crypto.pbkdf2('pw', 'salt', 1000, 32, 'sha256',
++                      (e, k) => (e ? reject(e) : resolve(k))));
++      out.pbkdf2 = key.equals(crypto.pbkdf2Sync('pw', 'salt', 1000, 32, 'sha256'));
++      out.readFile = (await fs.promises.readFile(__filename, 'utf8')).length > 0;
++      for (let i = 0; i < 50; i++) globalThis.gc();
++      out.gc = true;
++      await new Promise((r) => setTimeout(r, 10));
++      out.timer = true;
++    } catch (e) {
++      out.error = String(e);
++    }
++    fs.writeFileSync(resultFile, JSON.stringify(out));
++    // The parent's common.mustCall() bookkeeping was copied into the child
++    // and would fail its exit check here; it belongs to the parent.
++    process.removeAllListeners('exit');
++    process.exit(0);  // Crashed in children before the libuv fix.
++  }
++
++  // Parent: platform threads are back.
++  assert.strictEqual(platformThreads(threads()), 5);
++  assert(stats.every((ms) => ms >= 0));
++  assert.strictEqual(await childExitCode(pid), 0);
++  const child = JSON.parse(fs.readFileSync(resultFile, 'utf8'));
++  assert.strictEqual(child.error, undefined);
++  assert.strictEqual(platformThreads(child.threads), 5);
++  assert.strictEqual(child.pbkdf2, true);
++  assert.strictEqual(child.readFile, true);
++  assert.strictEqual(child.gc, true);
++  assert.strictEqual(child.timer, true);
++
++  // The parent's pool and platform still work.
++  const key = crypto.pbkdf2Sync('pw', 'salt', 1000, 32, 'sha256');
++  await new Promise((resolve) => crypto.pbkdf2('pw', 'salt', 1000, 32, 'sha256',
++    common.mustSucceed((k) => { assert(k.equals(key)); resolve(); })));
++})().then(common.mustCall());
+-- 
+2.51.0
+

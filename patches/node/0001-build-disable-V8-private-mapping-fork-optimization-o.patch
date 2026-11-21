@@ -1,0 +1,40 @@
+From 2089f703692fc6719d82e724e151aa5b8b83465a Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Thu, 19 Nov 2026 21:25:35 -0800
+Subject: [PATCH 01/10] build: disable V8 private-mapping fork optimization on
+ Linux
+
+With v8_enable_private_mapping_fork_optimization on, V8 marks every page
+it maps MADV_DONTFORK, so a fork(2) child has no V8 heap and crashes on
+first use (confirmed in the Phase 0 spike: SIGSEGV in every child of the
+stock build). Turning it off makes the heap available to the child,
+shared copy-on-write.
+
+Known cost: child_process.spawn is slower for processes with large heaps
+(upstream measured about 53 to 61 percent faster with the flag on). Not
+addressed here.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ tools/v8_gypfiles/features.gypi | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/tools/v8_gypfiles/features.gypi b/tools/v8_gypfiles/features.gypi
+index 95717992..22c9bd72 100644
+--- a/tools/v8_gypfiles/features.gypi
++++ b/tools/v8_gypfiles/features.gypi
+@@ -83,7 +83,9 @@
+         # child process doesn't generally need to access.
+         #
+         # See v8:7381 for more details.
+-        'v8_enable_private_mapping_fork_optimization': 1,
++        # node_forking: off, so V8 heap pages are inherited by fork(2) children
++        # instead of being marked MADV_DONTFORK.
++        'v8_enable_private_mapping_fork_optimization': 0,
+       }, {
+         'v8_enable_private_mapping_fork_optimization': 0,
+       }],
+-- 
+2.51.0
+

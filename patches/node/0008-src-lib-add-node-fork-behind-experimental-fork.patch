@@ -1,0 +1,807 @@
+From 2abf2e645ed6caa3f248fffea038512a004bfb3a Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Fri, 20 Nov 2026 10:30:31 -0800
+Subject: [PATCH 08/10] src,lib: add node:fork behind --experimental-fork
+
+internalBinding('fork').fork() runs the whole fork sequence in one native
+call and replaces forkForTesting(). Refuses with other isolates, an
+active inspector, busy platform or pool, or other threads. The child
+reseeds V8's RNGs, updates process.pid and drops the crypto RNG caches.
+The flag also keeps the SIGUSR1 inspector thread from starting.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ doc/api/cli.md                  |  15 +++
+ doc/api/fork.md                 | 125 +++++++++++++++++++++
+ doc/api/index.md                |   1 +
+ doc/node.1                      |   7 ++
+ lib/fork.js                     |  12 ++
+ lib/internal/bootstrap/realm.js |   1 +
+ lib/internal/crypto/random.js   |  31 +++---
+ lib/internal/fork.js            | 107 ++++++++++++++++++
+ src/env-inl.h                   |   4 +-
+ src/node_builtins.cc            |   1 +
+ src/node_fork.cc                | 190 +++++++++++++++++++++++---------
+ src/node_options.cc             |   5 +
+ src/node_options.h              |   1 +
+ src/node_platform.cc            |   5 +
+ src/node_platform.h             |   2 +
+ 15 files changed, 442 insertions(+), 65 deletions(-)
+ create mode 100644 doc/api/fork.md
+ create mode 100644 lib/fork.js
+ create mode 100644 lib/internal/fork.js
+
+diff --git a/doc/api/cli.md b/doc/api/cli.md
+index c1a780ad..98262259 100644
+--- a/doc/api/cli.md
++++ b/doc/api/cli.md
+@@ -1403,6 +1403,19 @@ added:
+ 
+ Enable exposition of [EventSource Web API][] on the global scope.
+ 
++### `--experimental-fork`
++
++<!-- YAML
++added: REPLACEME
++-->
++
++> Stability: 1 - Experimental
++
++Enable the experimental [`node:fork`][] module, which forks the current
++process into fork-based workers. Linux only. Also disables the inspector's
++`SIGUSR1` watcher thread, as if [`--disable-sigusr1`][] were given, because a
++fork is refused while any other thread is alive.
++
+ ### `--experimental-import-meta-resolve`
+ 
+ <!-- YAML
+@@ -4204,6 +4217,7 @@ one is included in the list below.
+ * `--experimental-detect-module`
+ * `--experimental-dtls`
+ * `--experimental-eventsource`
++* `--experimental-fork`
+ * `--experimental-import-meta-resolve`
+ * `--experimental-import-text`
+ * `--experimental-json-modules`
+@@ -4893,6 +4907,7 @@ node --stack-trace-limit=12 -p -e "Error.stackTraceLimit" # prints 12
+ [`inspector.open()`]: inspector.md#inspectoropenport-host-wait
+ [`net.getDefaultAutoSelectFamilyAttemptTimeout()`]: net.md#netgetdefaultautoselectfamilyattempttimeout
+ [`node:ffi`]: ffi.md
++[`node:fork`]: fork.md
+ [`node:sqlite`]: sqlite.md
+ [`node:stream/iter`]: stream_iter.md
+ [`node:vfs`]: vfs.md
+diff --git a/doc/api/fork.md b/doc/api/fork.md
+new file mode 100644
+index 00000000..400e2be6
+--- /dev/null
++++ b/doc/api/fork.md
+@@ -0,0 +1,125 @@
++# Fork
++
++<!--introduced_in=REPLACEME-->
++
++<!-- YAML
++added: REPLACEME
++-->
++
++> Stability: 1 - Experimental. Enable with [`--experimental-fork`][].
++
++<!-- source_link=lib/fork.js -->
++
++The `node:fork` module forks the current Node.js process. The child starts
++with a copy of the parent's heap, loaded modules and compiled code, so it
++can serve requests within milliseconds instead of booting from scratch.
++It is intended for a master process that preloads an application and forks
++workers from it. Linux only.
++
++```cjs
++const { fork, beforeFork, afterFork } = require('node:fork');
++```
++
++```mjs
++import { fork, beforeFork, afterFork } from 'node:fork';
++```
++
++This module is only available under the `node:` scheme, and only with
++[`--experimental-fork`][].
++
++## What a fork keeps and what it doesn't
++
++A fork happens on the main thread, with no JavaScript running. Before
++`fork(2)`, Node.js stops every thread it owns (the V8 platform workers, the
++delayed-task scheduler and the libuv thread pool) and checks that the process
++has exactly one thread. Both processes restart those threads afterwards, and
++tasks that were queued when the fork happened run once in each process.
++
++The child gets:
++
++* Its own event loop backend. Timers, handles and requests that were active in
++  the parent are active in the child too, and act on the same file
++  descriptors. Close anything that must not be shared in a [`beforeFork`][]
++  hook, and reopen it in an [`afterFork`][] hook.
++* A fresh `Math.random()` sequence and fresh `crypto` random caches, so
++  siblings don't produce the same values. With `--random-seed`, children are
++  deterministic, as that flag asks.
++* An updated `process.pid`.
++
++The child keeps the parent's `process.uptime()` and `performance.timeOrigin`.
++
++## `fork([options])`
++
++<!-- YAML
++added: REPLACEME
++-->
++
++* `options` {Object}
++  * `gc` {boolean} Run a full garbage collection, finish sweeping and flush
++    the concurrent compilers before forking. Memory freed before the fork is
++    memory the parent and child don't both carry. **Default:** `true`.
++  * `timeout` {integer} Milliseconds to wait for each step that waits on
++    another thread. **Default:** `1000`.
++* Returns: {integer} The child's PID in the parent, `0` in the child.
++
++Runs the [`beforeFork`][] hooks, forks, and in the child runs the
++[`afterFork`][] hooks before returning.
++
++Throws, without forking, if:
++
++* a `beforeFork` hook throws (the hook's error is rethrown);
++* `fork()` is called from a fork hook (`ERR_INVALID_STATE`);
++* the process isn't safe to fork. The error's `code` is `EBUSY` if thread pool
++  work (file system, DNS, crypto or zlib) is queued, running or waiting for
++  its callback; `EAGAIN` if a [`Worker`][] is alive, the inspector is active,
++  or any other thread is alive (for example one started by an addon);
++  `ETIMEDOUT` if a background V8 task didn't finish within `timeout`; and
++  `ENOTSUP` if called off the main thread or on a platform other than Linux.
++
++`EBUSY` and `ETIMEDOUT` are usually transient: retry after the event loop has
++run.
++
++If an `afterFork` hook throws, `fork()` throws that error in the child. The
++parent is not affected.
++
++## `beforeFork(fn)`
++
++<!-- YAML
++added: REPLACEME
++-->
++
++* `fn` {Function}
++
++Registers `fn` to run in the parent before every fork, in registration order.
++Use it to close database connections, timers and other handles the child must
++not share.
++
++## `afterFork(fn)`
++
++<!-- YAML
++added: REPLACEME
++-->
++
++* `fn` {Function}
++
++Registers `fn` to run in the child after every fork, in registration order,
++before `fork()` returns `0`.
++
++```cjs
++const { fork, beforeFork, afterFork } = require('node:fork');
++
++beforeFork(() => db.close());
++afterFork(() => db.connect());
++
++for (let i = 0; i < 4; i++) {
++  if (fork() === 0) {
++    startWorker();
++    break;
++  }
++}
++```
++
++[`--experimental-fork`]: cli.md#--experimental-fork
++[`Worker`]: worker_threads.md#class-worker
++[`afterFork`]: #afterforkfn
++[`beforeFork`]: #beforeforkfn
+diff --git a/doc/api/index.md b/doc/api/index.md
+index 700814fa..fab0b879 100644
+--- a/doc/api/index.md
++++ b/doc/api/index.md
+@@ -30,6 +30,7 @@
+ * [Events](events.md)
+ * [File system](fs.md)
+ * [FFI](ffi.md)
++* [Fork](fork.md)
+ * [Globals](globals.md)
+ * [HTTP](http.md)
+ * [HTTP/2](http2.md)
+diff --git a/doc/node.1 b/doc/node.1
+index 38942173..791b7b15 100644
+--- a/doc/node.1
++++ b/doc/node.1
+@@ -815,6 +815,11 @@ dtls documentation for details.
+ .It Fl -experimental-eventsource
+ Enable exposition of EventSource Web API on the global scope.
+ .
++.It Fl -experimental-fork
++Enable the experimental \fBnode:fork\fR module, which forks the current
++process into fork-based workers. Linux only. Also disables the inspector's
++\fBSIGUSR1\fR watcher thread, as if \fB--disable-sigusr1\fR were given.
++.
+ .It Fl -experimental-import-meta-resolve
+ Enable experimental \fBimport.meta.resolve()\fR parent URL support, which allows
+ passing a second \fBparentURL\fR argument for contextual resolution.
+@@ -2209,6 +2214,8 @@ one is included in the list below.
+ .It
+ \fB--experimental-eventsource\fR
+ .It
++\fB--experimental-fork\fR
++.It
+ \fB--experimental-import-meta-resolve\fR
+ .It
+ \fB--experimental-import-text\fR
+diff --git a/lib/fork.js b/lib/fork.js
+new file mode 100644
+index 00000000..25a7dc44
+--- /dev/null
++++ b/lib/fork.js
+@@ -0,0 +1,12 @@
++'use strict';
++
++const { emitExperimentalWarning } = require('internal/util');
++const { fork, beforeFork, afterFork } = require('internal/fork');
++
++emitExperimentalWarning('node:fork');
++
++module.exports = {
++  fork,
++  beforeFork,
++  afterFork,
++};
+diff --git a/lib/internal/bootstrap/realm.js b/lib/internal/bootstrap/realm.js
+index 3e3473b0..10d99dec 100644
+--- a/lib/internal/bootstrap/realm.js
++++ b/lib/internal/bootstrap/realm.js
+@@ -201,6 +201,7 @@ const builtinModulePolicies = [
+   ['bench/reporters', true, '--experimental-bench'],
+   ['dtls', true, '--experimental-dtls'],
+   ['ffi', true, '--experimental-ffi'],
++  ['fork', true, '--experimental-fork'],
+   ['sea', true, null],
+   ['sqlite', true, '--experimental-sqlite'],
+   ['quic', true, '--experimental-quic'],
+diff --git a/lib/internal/crypto/random.js b/lib/internal/crypto/random.js
+index edf5b95f..4d0f1660 100644
+--- a/lib/internal/crypto/random.js
++++ b/lib/internal/crypto/random.js
+@@ -388,20 +388,24 @@ let uuidData;
+ let uuidNotBuffered;
+ let uuidBatch = 0;
+ 
++// Drops all cached random bytes. Used when building a snapshot and in a
++// child created by node:fork, which would otherwise hand out the same bytes
++// as its siblings.
++function resetRandomCaches() {
++  TypedArrayPrototypeFill(randomCache, 0);
++  randomCacheOffset = randomCache.length;
++  if (uuidData !== undefined) {
++    TypedArrayPrototypeFill(uuidData, 0);
++    uuidData = undefined;
++  }
++  if (uuidNotBuffered !== undefined) {
++    TypedArrayPrototypeFill(uuidNotBuffered, 0);
++    uuidNotBuffered = undefined;
++  }
++  uuidBatch = 0;
++}
++
+ if (isBuildingSnapshot()) {
+-  const resetRandomCaches = () => {
+-    TypedArrayPrototypeFill(randomCache, 0);
+-    randomCacheOffset = randomCache.length;
+-    if (uuidData !== undefined) {
+-      TypedArrayPrototypeFill(uuidData, 0);
+-      uuidData = undefined;
+-    }
+-    if (uuidNotBuffered !== undefined) {
+-      TypedArrayPrototypeFill(uuidNotBuffered, 0);
+-      uuidNotBuffered = undefined;
+-    }
+-    uuidBatch = 0;
+-  };
+   // Clear cached random data after user serialization callbacks.
+   addAfterUserSerializeCallback(resetRandomCaches);
+   // Microtasks and exit handlers can refill the caches after serialization
+@@ -724,4 +728,5 @@ module.exports = {
+   randomUUIDv7,
+   generatePrime,
+   generatePrimeSync,
++  resetRandomCaches,
+ };
+diff --git a/lib/internal/fork.js b/lib/internal/fork.js
+new file mode 100644
+index 00000000..ddf3150a
+--- /dev/null
++++ b/lib/internal/fork.js
+@@ -0,0 +1,107 @@
++'use strict';
++
++// Implementation of node:fork (--experimental-fork). See doc/api/fork.md.
++
++const {
++  ArrayPrototypePush,
++  ArrayPrototypeSlice,
++  Float64Array,
++} = primordials;
++
++const binding = internalBinding('fork');
++const { hasOpenSSL } = internalBinding('config');
++const {
++  ERR_INVALID_STATE,
++} = require('internal/errors').codes;
++const { UVException } = require('internal/errors');
++const {
++  validateBoolean,
++  validateFunction,
++  validateObject,
++  validateUint32,
++} = require('internal/validators');
++const { kEmptyObject } = require('internal/util');
++
++// Reasons reported by the binding in stats[kReason] (src/node_fork.cc).
++const reasons = [
++  undefined,
++  'fork() must be called on the main thread',
++  'fork() is only supported on Linux',
++  'other isolates are alive (worker_threads)',
++  'the inspector is active',
++  'a platform worker task did not finish within the timeout',
++  'thread pool work is queued or running',
++  'thread pool work has completed callbacks pending on the event loop',
++  'other threads are alive',
++  'V8 has background threads attached to the heap',
++  undefined,  // fork() itself failed: use the errno's own message
++];
++const kReason = binding.kStatsLength - 1;
++
++// Timings and refusal reason of the last fork() call, in milliseconds:
++// [prepare (GC, sweeping, compiler flush), platform stop, pool stop,
++//  checks, fork(), restart, reason]. Diagnostics for tests and benchmarks.
++const lastStats = new Float64Array(binding.kStatsLength);
++
++const beforeForkHooks = [];
++const afterForkHooks = [];
++let forking = false;
++
++function beforeFork(fn) {
++  validateFunction(fn, 'fn');
++  ArrayPrototypePush(beforeForkHooks, fn);
++}
++
++function afterFork(fn) {
++  validateFunction(fn, 'fn');
++  ArrayPrototypePush(afterForkHooks, fn);
++}
++
++function resetChildState() {
++  // process.pid is updated natively. Cached random bytes in JS would be
++  // handed out again by every sibling.
++  if (hasOpenSSL) {
++    require('internal/crypto/random').resetRandomCaches();
++  }
++}
++
++function fork(options = kEmptyObject) {
++  validateObject(options, 'options');
++  const { gc = true, timeout = 1000 } = options;
++  validateBoolean(gc, 'options.gc');
++  validateUint32(timeout, 'options.timeout');
++  if (forking) {
++    throw new ERR_INVALID_STATE('fork() cannot be called from a fork hook');
++  }
++  forking = true;
++  try {
++    // A throwing hook propagates before anything has been stopped, so the
++    // process is left exactly as it was.
++    const before = ArrayPrototypeSlice(beforeForkHooks);
++    for (let i = 0; i < before.length; i++) before[i]();
++
++    const pid = binding.fork(timeout, gc, lastStats);
++    if (pid < 0) {
++      throw new UVException({
++        errno: pid,
++        syscall: 'fork',
++        message: reasons[lastStats[kReason]],
++      });
++    }
++    if (pid === 0) {
++      resetChildState();
++      const after = ArrayPrototypeSlice(afterForkHooks);
++      for (let i = 0; i < after.length; i++) after[i]();
++    }
++    return pid;
++  } finally {
++    forking = false;
++  }
++}
++
++module.exports = {
++  fork,
++  beforeFork,
++  afterFork,
++  lastStats,
++};
+diff --git a/src/env-inl.h b/src/env-inl.h
+index 12ffdb48..91128afa 100644
+--- a/src/env-inl.h
++++ b/src/env-inl.h
+@@ -692,8 +692,10 @@ inline bool Environment::no_global_search_paths() const {
+ }
+ 
+ inline bool Environment::should_start_debug_signal_handler() const {
++  // --experimental-fork: fork() refuses while any other thread is alive,
++  // and the SIGUSR1 watcher thread has no stop path.
+   return ((flags_ & EnvironmentFlags::kNoStartDebugSignalHandler) == 0) &&
+-         !options_->disable_sigusr1;
++         !options_->disable_sigusr1 && !options_->experimental_fork;
+ }
+ 
+ inline bool Environment::no_browser_globals() const {
+diff --git a/src/node_builtins.cc b/src/node_builtins.cc
+index c58fa008..bef7b6d6 100644
+--- a/src/node_builtins.cc
++++ b/src/node_builtins.cc
+@@ -162,6 +162,7 @@ BuiltinLoader::BuiltinCategories BuiltinLoader::GetBuiltinCategories() const {
+         "bench/reporters",  // Experimental.
+         "dtls",             // Experimental.
+         "ffi",              // Experimental.
++        "fork",             // Experimental.
+         "quic",             // Experimental.
+         "sqlite",           // Experimental.
+         "stream/iter",      // Experimental.
+diff --git a/src/node_fork.cc b/src/node_fork.cc
+index fabc178d..7713efb5 100644
+--- a/src/node_fork.cc
++++ b/src/node_fork.cc
+@@ -1,18 +1,34 @@
+-// Fork support: internalBinding('fork').
++// Fork support: internalBinding('fork'), used by lib/internal/fork.js
++// (node:fork, behind --experimental-fork).
+ //
+-// M1 scope: forkForTesting(), a test hook that runs the platform-level fork
+-// sequence (stop every Node-owned thread, verify the process is single
+-// threaded, fork, restart threads in both processes). Phase 4 replaces it
+-// with the public fork API, hooks and the remaining pre-fork checks.
++// fork() runs the whole fork sequence in one native call, on the main
++// thread, with no JavaScript running in between:
++//   1. refuse unless this is the only isolate, the inspector is off, and
++//      we're on the main thread
++//   2. optionally GC and finish sweeping; flush the concurrent compilers
++//   3. stop the platform's worker and delayed-task threads
++//   4. stop the libuv thread pool; refuse if work is queued, running, or
++//      completed with its callback still pending on the loop
++//   5. check the process has one thread and V8 has one LocalHeap
++//   6. fork()
++//   7. both processes: restart the platform threads (the libuv pool
++//      restarts lazily on first use)
++//   8. child only: uv_loop_fork(), reseed V8's random number generators,
++//      update process.pid
+ 
+ #include "env-inl.h"
+ #include "node_external_reference.h"
+ #include "node_internals.h"
+ #include "node_platform.h"
+ #include "node_v8_platform-inl.h"
++#include "util-inl.h"
+ #include "uv.h"
+ #include "v8.h"
+ 
++#if HAVE_INSPECTOR
++#include "inspector_agent.h"
++#endif
++
+ #if defined(__linux__)
+ #include <dirent.h>
+ #include <sys/types.h>
+@@ -29,12 +45,42 @@ using v8::Array;
+ using v8::Context;
+ using v8::Float64Array;
+ using v8::FunctionCallbackInfo;
++using v8::Integer;
+ using v8::Isolate;
+ using v8::Local;
+ using v8::Object;
+ using v8::String;
+ using v8::Value;
+ 
++// Why a fork was refused. Reported to JS in stats[kReason] so the error
++// message can name the cause; the return value is the libuv error code.
++enum Reason {
++  kNone = 0,
++  kNotMainThread = 1,   // UV_ENOTSUP
++  kUnsupported = 2,     // UV_ENOTSUP (not Linux)
++  kOtherIsolates = 3,   // UV_EAGAIN (worker_threads)
++  kInspector = 4,       // UV_EAGAIN
++  kPlatformBusy = 5,    // UV_ETIMEDOUT
++  kPoolBusy = 6,        // UV_EBUSY
++  kLoopBusy = 7,        // UV_EBUSY
++  kOtherThreads = 8,    // UV_EAGAIN
++  kLocalHeaps = 9,      // UV_EAGAIN
++  kForkFailed = 10,     // errno from fork()
++};
++
++// Layout of the optional stats array (Float64Array, length >= kStatsLength).
++// Times are milliseconds.
++enum Stat {
++  kPrepareMs = 0,   // V8 PrepareForFork (GC, sweeping, compiler flush)
++  kPlatformMs,      // stop platform threads
++  kPoolMs,          // stop libuv pool
++  kCheckMs,         // thread and LocalHeap checks
++  kForkMs,          // fork() itself
++  kRestartMs,       // restart (and, in the child, loop fork and reseed)
++  kReason,
++  kStatsLength,
++};
++
+ #if defined(__linux__)
+ 
+ // "tid:name" for every thread in this process.
+@@ -89,6 +135,15 @@ static Local<Array> ThreadArray(Isolate* isolate,
+   return Array::New(isolate, names.data(), names.size());
+ }
+ 
++static bool InspectorActive(Environment* env) {
++#if HAVE_INSPECTOR
++  inspector::Agent* agent = env->inspector_agent();
++  return agent != nullptr && (agent->IsActive() || agent->IsListening());
++#else
++  return false;
++#endif
++}
++
+ #endif  // __linux__
+ 
+ // threads() -> ['tid:name', ...]
+@@ -100,81 +155,99 @@ static void Threads(const FunctionCallbackInfo<Value>& args) {
+ #endif
+ }
+ 
+-// forkForTesting(timeoutMs, stats?) -> pid in the parent, 0 in the child, or
+-// a negative libuv error code (and no fork):
+-//   UV_ETIMEDOUT  a platform worker didn't finish its task within timeoutMs
+-//   UV_EBUSY      thread pool work queued or running, or work callbacks
+-//                 pending on the loop
+-//   UV_EAGAIN     other threads are still alive (the inspector signal
+-//                 thread unless --disable-sigusr1, worker_threads, addons)
+-//   UV_ENOTSUP    not Linux, or not the main thread
+-// If `stats` (Float64Array, length >= 5) is given, it receives milliseconds
+-// spent in: platform stop, pool stop, thread check, fork(), restart.
+-static void ForkForTesting(const FunctionCallbackInfo<Value>& args) {
++// fork(timeoutMs, gc, stats?) -> pid in the parent, 0 in the child, or a
++// negative libuv error code (and no fork). The cause of a refusal is
++// written to stats[kReason] when stats is given.
++static void Fork(const FunctionCallbackInfo<Value>& args) {
+   Environment* env = Environment::GetCurrent(args);
++  double* stats = nullptr;
++  if (args.Length() > 2 && args[2]->IsFloat64Array()) {
++    Local<Float64Array> arr = args[2].As<Float64Array>();
++    if (arr->Length() >= kStatsLength) {
++      stats = static_cast<double*>(arr->Buffer()->Data()) +
++              arr->ByteOffset() / sizeof(double);
++      for (int i = 0; i < kStatsLength; i++) stats[i] = 0;
++    }
++  }
++  auto refuse = [&](int err, Reason reason) {
++    if (stats != nullptr) stats[kReason] = reason;
++    args.GetReturnValue().Set(err);
++  };
++
+ #if !defined(__linux__)
+-  args.GetReturnValue().Set(UV_ENOTSUP);
+-  return;
++  return refuse(UV_ENOTSUP, kUnsupported);
+ #else
+-  if (!env->is_main_thread()) {
+-    args.GetReturnValue().Set(UV_ENOTSUP);
+-    return;
+-  }
++  if (!env->is_main_thread()) return refuse(UV_ENOTSUP, kNotMainThread);
+   uint64_t timeout_ms = 1000;
+   if (args.Length() > 0 && args[0]->IsNumber()) {
+     timeout_ms = static_cast<uint64_t>(
+         args[0]->IntegerValue(env->context()).FromMaybe(1000));
+   }
+-  double* stats = nullptr;
+-  if (args.Length() > 1 && args[1]->IsFloat64Array()) {
+-    Local<Float64Array> arr = args[1].As<Float64Array>();
+-    if (arr->Length() >= 5) {
+-      stats = static_cast<double*>(arr->Buffer()->Data()) +
+-              arr->ByteOffset() / sizeof(double);
+-    }
+-  }
++  const bool gc = args.Length() > 1 && args[1]->IsTrue();
+   auto ms_since = [](uint64_t t0) { return (uv_hrtime() - t0) / 1e6; };
++  auto record = [&](Stat s, uint64_t t0) {
++    if (stats != nullptr) stats[s] = ms_since(t0);
++  };
+ 
+   NodePlatform* platform = per_process::v8_platform.Platform();
+   CHECK_NOT_NULL(platform);
++  Isolate* isolate = env->isolate();
+   uv_loop_t* loop = env->event_loop();
+ 
++  if (platform->RegisteredIsolateCount() != 1) {
++    return refuse(UV_EAGAIN, kOtherIsolates);
++  }
++  if (InspectorActive(env)) return refuse(UV_EAGAIN, kInspector);
++
+   uint64_t t = uv_hrtime();
++  isolate->PrepareForFork(gc);
++  record(kPrepareMs, t);
++
++  t = uv_hrtime();
+   int err = platform->PrepareFork(timeout_ms);
+-  if (stats != nullptr) stats[0] = ms_since(t);
+-  if (err != 0) {
+-    args.GetReturnValue().Set(err);
+-    return;
+-  }
++  record(kPlatformMs, t);
++  if (err != 0) return refuse(err, kPlatformBusy);
+ 
+   t = uv_hrtime();
+   err = uv_threadpool_stop();
+-  if (stats != nullptr) stats[1] = ms_since(t);
+-  // Checked once the pool is stopped, so no more completions can land.
+-  if (err == 0 && LoopHasPendingWorkCallbacks(loop)) err = UV_EBUSY;
++  record(kPoolMs, t);
+   if (err != 0) {
+     platform->AfterFork();
+-    args.GetReturnValue().Set(err);
+-    return;
++    return refuse(err, kPoolBusy);
++  }
++  // Checked once the pool is stopped, so no more completions can land.
++  if (LoopHasPendingWorkCallbacks(loop)) {
++    platform->AfterFork();
++    return refuse(UV_EBUSY, kLoopBusy);
+   }
+ 
+   t = uv_hrtime();
+-  size_t threads = SettledThreadCount(timeout_ms);
+-  if (stats != nullptr) stats[2] = ms_since(t);
++  const size_t threads = SettledThreadCount(timeout_ms);
++  const size_t local_heaps = isolate->GetLocalHeapCount();
++  record(kCheckMs, t);
++  // A stray thread is something the application can cause (an addon's
++  // thread, an open inspector), so it is always a refusal. With every
++  // thread gone, a second LocalHeap would be a V8 bug: fatal in debug
++  // builds, an error in release builds.
+   if (threads != 1) {
+     platform->AfterFork();
+-    args.GetReturnValue().Set(UV_EAGAIN);
+-    return;
++    return refuse(UV_EAGAIN, kOtherThreads);
++  }
++#ifdef DEBUG
++  CHECK_EQ(local_heaps, 1u);
++#endif
++  if (local_heaps != 1) {
++    platform->AfterFork();
++    return refuse(UV_EAGAIN, kLocalHeaps);
+   }
+ 
+   t = uv_hrtime();
+   pid_t pid = ::fork();
+-  if (stats != nullptr) stats[3] = ms_since(t);
++  record(kForkMs, t);
+   if (pid < 0) {
+     int e = -errno;
+     platform->AfterFork();
+-    args.GetReturnValue().Set(e);
+-    return;
++    return refuse(e, kForkFailed);
+   }
+ 
+   t = uv_hrtime();
+@@ -184,8 +257,17 @@ static void ForkForTesting(const FunctionCallbackInfo<Value>& args) {
+     CHECK_EQ(0, uv_loop_fork(loop));
+   }
+   platform->AfterFork();
+-  // The libuv pool restarts lazily on first use, in both processes.
+-  if (stats != nullptr) stats[4] = ms_since(t);
++  if (pid == 0) {
++    isolate->ReseedRandomNumberGenerators();
++    // process.pid is a read-only but configurable data property.
++    Local<Context> context = env->context();
++    USE(env->process_object()->DefineOwnProperty(
++        context,
++        FIXED_ONE_BYTE_STRING(isolate, "pid"),
++        Integer::New(isolate, uv_os_getpid()),
++        v8::ReadOnly));
++  }
++  record(kRestartMs, t);
+   args.GetReturnValue().Set(static_cast<int32_t>(pid));
+ #endif  // __linux__
+ }
+@@ -194,12 +276,18 @@ static void Initialize(Local<Object> target,
+                        Local<Value> unused,
+                        Local<Context> context,
+                        void* priv) {
+-  SetMethod(context, target, "forkForTesting", ForkForTesting);
++  Isolate* isolate = Isolate::GetCurrent();
++  SetMethod(context, target, "fork", Fork);
+   SetMethod(context, target, "threads", Threads);
++  target
++      ->Set(context,
++            FIXED_ONE_BYTE_STRING(isolate, "kStatsLength"),
++            Integer::New(isolate, kStatsLength))
++      .Check();
+ }
+ 
+ static void RegisterExternalReferences(ExternalReferenceRegistry* registry) {
+-  registry->Register(ForkForTesting);
++  registry->Register(Fork);
+   registry->Register(Threads);
+ }
+ 
+diff --git a/src/node_options.cc b/src/node_options.cc
+index c80ef563..755ee227 100644
+--- a/src/node_options.cc
++++ b/src/node_options.cc
+@@ -775,6 +775,11 @@ EnvironmentOptionsParser::EnvironmentOptionsParser() {
+             kAllowedInEnvvar,
+             true);
+   AddOption("--experimental-global-customevent", "", NoOp{}, kAllowedInEnvvar);
++  AddOption("--experimental-fork",
++            "experimental node:fork module (fork-based workers, Linux only); "
++            "also disables the inspector's SIGUSR1 thread",
++            BOOL_FIELD(experimental_fork),
++            kAllowedInEnvvar);
+   AddOption("--experimental-sqlite",
+             "experimental node:sqlite module",
+             BOOL_FIELD(experimental_sqlite),
+diff --git a/src/node_options.h b/src/node_options.h
+index 22c7e007..ffc29f3d 100644
+--- a/src/node_options.h
++++ b/src/node_options.h
+@@ -203,6 +203,7 @@ class EnvironmentOptions : public Options {
+   DEFINE_BOOL_FIELD(abort_on_uncaught_exception) = false;
+   DEFINE_BOOL_FIELD(detect_module) = true;
+   DEFINE_BOOL_FIELD(disable_sigusr1) = false;
++  DEFINE_BOOL_FIELD(experimental_fork) = false;
+   DEFINE_BOOL_FIELD(print_required_tla) = false;
+   DEFINE_BOOL_FIELD(require_module) = true;
+   DEFINE_BOOL_FIELD(enable_source_maps) = false;
+diff --git a/src/node_platform.cc b/src/node_platform.cc
+index 418040e5..c214c03b 100644
+--- a/src/node_platform.cc
++++ b/src/node_platform.cc
+@@ -705,6 +705,11 @@ void NodePlatform::AfterFork() {
+   worker_thread_task_runner_->StartThreads();
+ }
+ 
++size_t NodePlatform::RegisteredIsolateCount() {
++  Mutex::ScopedLock lock(per_isolate_mutex_);
++  return per_isolate_.size();
++}
++
+ void PerIsolatePlatformData::RunForegroundTask(std::unique_ptr<Task> task) {
+   if (isolate_->IsExecutionTerminating()) return;
+   DebugSealHandleScope scope(isolate_);
+diff --git a/src/node_platform.h b/src/node_platform.h
+index cd2117aa..5eadc61d 100644
+--- a/src/node_platform.h
++++ b/src/node_platform.h
+@@ -274,6 +274,8 @@ class NodePlatform : public MultiIsolatePlatform {
+   // AfterFork() in both processes. Returns 0 or UV_ETIMEDOUT.
+   int PrepareFork(uint64_t timeout_ms);
+   void AfterFork();
++  // Number of isolates registered with RegisterIsolate().
++  size_t RegisteredIsolateCount();
+ 
+   // v8::Platform implementation.
+   int NumberOfWorkerThreads() override;
+-- 
+2.51.0
+

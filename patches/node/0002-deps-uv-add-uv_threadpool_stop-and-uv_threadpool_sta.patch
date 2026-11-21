@@ -1,0 +1,202 @@
+From 5e96a5448b0bc91508e461044eb0484bff3d9dc0 Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Thu, 19 Nov 2026 21:40:04 -0800
+Subject: [PATCH 02/10] deps: uv: add uv_threadpool_stop() and
+ uv_threadpool_start()
+
+uv_threadpool_stop() joins every pool thread and resets the pool so the
+next use starts it again; it returns UV_EBUSY if work is queued or running.
+uv_threadpool_start() starts the pool eagerly. Both are loop-thread only and
+marked experimental. Purpose: leave no pool thread alive across fork(2).
+
+Also:
+- Register the pthread_atfork() child handler once per process instead of
+  on every pool initialisation, since stop/start re-runs initialisation and
+  handlers can't be unregistered.
+- The child handler now forgets the parent's thread array as well as the
+  once-guard. Previously a child that forked without stopping the pool
+  joined the parent's (nonexistent) threads at exit and crashed
+  (uv__threadpool_cleanup, SIGSEGV in every case in the Phase 0 spike).
+- Count work items that are executing, decremented before the result is
+  handed to the loop, so that once after_work_cb has run the pool is no
+  longer considered busy.
+
+Tests live in the upstream libuv tree (patches/libuv/).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ deps/uv/include/uv.h     | 18 ++++++++
+ deps/uv/src/threadpool.c | 92 ++++++++++++++++++++++++++++++++++++++--
+ 2 files changed, 106 insertions(+), 4 deletions(-)
+
+diff --git a/deps/uv/include/uv.h b/deps/uv/include/uv.h
+index da063455..511355b9 100644
+--- a/deps/uv/include/uv.h
++++ b/deps/uv/include/uv.h
+@@ -1199,6 +1199,24 @@ UV_EXTERN int uv_queue_work(uv_loop_t* loop,
+ 
+ UV_EXTERN int uv_cancel(uv_req_t* req);
+ 
++/* Experimental. Stop the threadpool: join every pool thread and reset the
++ * pool so that the next uv_queue_work() (or other pool user), or
++ * uv_threadpool_start(), starts it again. Returns UV_EBUSY, and leaves the
++ * pool running, if any work is queued or executing. Completed work whose
++ * after_work_cb has not run yet is not checked; that state is per-loop.
++ * Returns 0 if the pool was not running.
++ *
++ * Intended for stopping all threads before fork(2). Call only from the
++ * thread that runs the loop(s) using the pool, with no other thread
++ * submitting work concurrently. Returns UV_ENOTSUP on Windows.
++ */
++UV_EXTERN int uv_threadpool_stop(void);
++
++/* Experimental. Start the threadpool now instead of on first use. Same
++ * threading rules as uv_threadpool_stop(). Returns UV_ENOTSUP on Windows.
++ */
++UV_EXTERN int uv_threadpool_start(void);
++
+ 
+ struct uv_cpu_times_s {
+   uint64_t user; /* milliseconds */
+diff --git a/deps/uv/src/threadpool.c b/deps/uv/src/threadpool.c
+index 2a129a5d..024bfb66 100644
+--- a/deps/uv/src/threadpool.c
++++ b/deps/uv/src/threadpool.c
+@@ -30,10 +30,14 @@
+ #define MAX_THREADPOOL_SIZE 1024
+ 
+ static uv_once_t once = UV_ONCE_INIT;
++#ifndef _WIN32
++static uv_once_t atfork_once = UV_ONCE_INIT;
++#endif
+ static uv_cond_t cond;
+ static uv_mutex_t mutex;
+ static unsigned int idle_threads;
+ static unsigned int slow_io_work_running;
++static unsigned int running_work;  /* Work items executing now. */
+ static unsigned int nthreads;
+ static uv_thread_t* threads;
+ static uv_thread_t default_threads[4];
+@@ -117,11 +121,19 @@ static void worker(void* arg) {
+       }
+     }
+ 
++    running_work++;
+     uv_mutex_unlock(&mutex);
+ 
+     w = uv__queue_data(q, struct uv__work, wq);
+     w->work(w);
+ 
++    /* Before the loop can see the result, so that once after_work_cb has
++     * run, uv_threadpool_stop() no longer counts this item as running.
++     */
++    uv_mutex_lock(&mutex);
++    running_work--;
++    uv_mutex_unlock(&mutex);
++
+     uv_mutex_lock(&w->loop->wq_mutex);
+     w->work = NULL;  /* Signal uv_cancel() that the work req is done
+                         executing. */
+@@ -257,22 +269,94 @@ static void reset_once(void) {
+   uv_once_t child_once = UV_ONCE_INIT;
+   memcpy(&once, &child_once, sizeof(child_once));
+ }
+-#endif
+ 
+ 
+-static void init_once(void) {
+-#ifndef _WIN32
++/* pthread_atfork() child handler. The parent's pool threads don't exist in
++ * the child, so forget them as well: otherwise uv__threadpool_cleanup()
++ * would try to join them at exit. The thread array (if heap-allocated) is
++ * leaked, since its contents are meaningless here.
++ */
++static void reset_in_child(void) {
++  reset_once();
++  threads = NULL;
++  nthreads = 0;
++  idle_threads = 0;
++  running_work = 0;
++  slow_io_work_running = 0;
++}
++
++
++static void register_atfork(void) {
+   /* Re-initialize the threadpool after fork.
+    * Note that this discards the global mutex and condition as well
+    * as the work queue.
+    */
+-  if (pthread_atfork(NULL, NULL, &reset_once))
++  if (pthread_atfork(NULL, NULL, &reset_in_child))
+     abort();
++}
++#endif
++
++
++static void init_once(void) {
++#ifndef _WIN32
++  /* Registered once per process. uv_threadpool_stop() makes init_once()
++   * run again, and pthread_atfork() handlers can't be unregistered.
++   */
++  uv_once(&atfork_once, register_atfork);
+ #endif
+   init_threads();
+ }
+ 
+ 
++int uv_threadpool_start(void) {
++#ifdef _WIN32
++  return UV_ENOTSUP;
++#else
++  uv_once(&once, init_once);
++  return 0;
++#endif
++}
++
++
++int uv_threadpool_stop(void) {
++#ifdef _WIN32
++  return UV_ENOTSUP;
++#else
++  unsigned int i;
++
++  if (nthreads == 0)
++    return 0;  /* Never started, or already stopped. */
++
++  uv_mutex_lock(&mutex);
++  if (!uv__queue_empty(&wq) ||
++      !uv__queue_empty(&slow_io_pending_wq) ||
++      running_work > 0) {
++    uv_mutex_unlock(&mutex);
++    return UV_EBUSY;
++  }
++  uv_mutex_unlock(&mutex);
++
++  post(&exit_message, UV__WORK_CPU);
++
++  for (i = 0; i < nthreads; i++)
++    if (uv_thread_join(threads + i))
++      abort();
++
++  if (threads != default_threads)
++    uv__free(threads);
++
++  uv_mutex_destroy(&mutex);
++  uv_cond_destroy(&cond);
++
++  threads = NULL;
++  nthreads = 0;
++  idle_threads = 0;
++  reset_once();  /* The next use, or uv_threadpool_start(), starts it again. */
++  return 0;
++#endif
++}
++
++
+ void uv__work_submit(uv_loop_t* loop,
+                      struct uv__work* w,
+                      enum uv__work_kind kind,
+-- 
+2.51.0
+

@@ -1,0 +1,70 @@
+From 2dd49282a829e60db78511ce5d9baa445f81401c Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Fri, 20 Nov 2026 19:17:31 -0800
+Subject: [PATCH 10/10] src: allow ThreadSanitizer's background thread in the
+ fork check
+
+The TSan runtime starts a background thread on the first pthread_create()
+and keeps it for the life of the process; its fork interceptor handles
+that thread itself. In TSan builds only, the single-thread check does not
+count one unnamed thread (it carries the main thread's name, while every
+Node thread names itself).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ src/node_fork.cc | 32 +++++++++++++++++++++++++++++++-
+ 1 file changed, 31 insertions(+), 1 deletion(-)
+
+diff --git a/src/node_fork.cc b/src/node_fork.cc
+index 7713efb5..282b639f 100644
+--- a/src/node_fork.cc
++++ b/src/node_fork.cc
+@@ -106,13 +106,43 @@ static std::vector<std::string> ListThreads() {
+   return out;
+ }
+ 
++#if defined(__SANITIZE_THREAD__)
++#define NODE_FORK_TSAN 1
++#elif defined(__has_feature)
++#if __has_feature(thread_sanitizer)
++#define NODE_FORK_TSAN 1
++#endif
++#endif
++
++// Threads that block a fork. ThreadSanitizer's runtime starts a background
++// thread on the first pthread_create() and keeps it for the life of the
++// process; its fork interceptor handles that thread itself. It never names
++// itself, so it carries the name of the main thread that created it, while
++// every Node thread names itself. In TSan builds only, one such thread is
++// not counted.
++static size_t ForkBlockingThreadCount() {
++  std::vector<std::string> threads = ListThreads();
++#ifdef NODE_FORK_TSAN
++  const std::string self = std::to_string(uv_os_getpid()) + ":";
++  std::string main_name;
++  for (const auto& t : threads) {
++    if (t.compare(0, self.size(), self) == 0) main_name = t.substr(self.size());
++  }
++  for (const auto& t : threads) {
++    if (t.compare(0, self.size(), self) == 0) continue;
++    if (t.substr(t.find(':') + 1) == main_name) return threads.size() - 1;
++  }
++#endif
++  return threads.size();
++}
++
+ // A joined thread can stay listed in /proc/self/task briefly: the kernel
+ // wakes pthread_join() before it finishes tearing the task down. Wait up to
+ // `timeout_ms` for the count to reach 1.
+ static size_t SettledThreadCount(uint64_t timeout_ms) {
+   const uint64_t deadline = uv_hrtime() + timeout_ms * 1000000;
+   size_t n;
+-  while ((n = ListThreads().size()) != 1 && uv_hrtime() < deadline) {
++  while ((n = ForkBlockingThreadCount()) != 1 && uv_hrtime() < deadline) {
+     uv_sleep(1);
+   }
+   return n;
+-- 
+2.51.0
+

@@ -1,0 +1,397 @@
+From 1974320d2f9779ec63d565327435ae40341ee1f8 Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Thu, 19 Nov 2026 21:40:04 -0800
+Subject: [PATCH 03/10] src: stop and restart platform threads around fork
+
+WorkerThreadsTaskRunner::StopThreads() retires every V8 platform worker
+(each finishes its current task; queued tasks stay queued) and stops the
+delayed-task scheduler thread, exporting its pending tasks with their
+remaining delay instead of dropping them. StartThreads() starts the same
+number of threads again and re-arms the delayed tasks. Delayed tasks posted
+while stopped are held and re-armed the same way.
+
+Workers are retired with exit requests on the task queue rather than by
+stopping it, so that a stop can be withdrawn: if a worker doesn't finish
+its task by the deadline (it may be waiting for the main thread),
+StopThreads() replaces the workers that already exited and returns
+UV_ETIMEDOUT, leaving the platform running.
+
+NumberOfWorkerThreads() is fixed at construction so V8's job sizing does
+not change while threads are stopped. NodePlatform::PrepareFork() and
+AfterFork() wrap the two calls.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ src/node_platform.cc | 201 +++++++++++++++++++++++++++++++++++++++++--
+ src/node_platform.h  |  39 +++++++++
+ 2 files changed, 231 insertions(+), 9 deletions(-)
+
+diff --git a/src/node_platform.cc b/src/node_platform.cc
+index ff4b139a..ac8860a2 100644
+--- a/src/node_platform.cc
++++ b/src/node_platform.cc
+@@ -139,6 +139,21 @@ class WorkerThreadsTaskRunner::DelayedTaskScheduler {
+     uv_async_send(&flush_tasks_);
+   }
+ 
++  struct ExportedTask {
++    std::unique_ptr<TaskQueueEntry> entry;
++    double delay_in_seconds;
++  };
++
++  // Like Stop(), but hands every pending delayed task, with its remaining
++  // delay, to `out` instead of dropping it. `out` is filled on the scheduler
++  // thread; read it only after joining that thread.
++  void Export(std::vector<ExportedTask>* out) {
++    auto locked = tasks_.Lock();
++    has_shut_down_ = true;
++    locked.Push(std::make_unique<ExportTask>(this, out));
++    uv_async_send(&flush_tasks_);
++  }
++
+  private:
+   void Run() {
+     TRACE_EVENT_METADATA1("__metadata", "thread_name", "name",
+@@ -184,6 +199,28 @@ class WorkerThreadsTaskRunner::DelayedTaskScheduler {
+      DelayedTaskScheduler* scheduler_;
+   };
+ 
++  class ExportTask : public Task {
++   public:
++    ExportTask(DelayedTaskScheduler* scheduler,
++               std::vector<ExportedTask>* out)
++        : scheduler_(scheduler), out_(out) {}
++
++    void Run() override {
++      std::vector<uv_timer_t*> timers(scheduler_->timers_.begin(),
++                                      scheduler_->timers_.end());
++      for (uv_timer_t* timer : timers) {
++        double delay = uv_timer_get_due_in(timer) / 1000.0;
++        out_->push_back({scheduler_->TakeTimerTask(timer), delay});
++      }
++      uv_close(reinterpret_cast<uv_handle_t*>(&scheduler_->flush_tasks_),
++               [](uv_handle_t* handle) {});
++    }
++
++   private:
++    DelayedTaskScheduler* scheduler_;
++    std::vector<ExportedTask>* out_;
++  };
++
+   class ScheduleTask : public Task {
+    public:
+     ScheduleTask(DelayedTaskScheduler* scheduler,
+@@ -245,27 +282,35 @@ class WorkerThreadsTaskRunner::DelayedTaskScheduler {
+ WorkerThreadsTaskRunner::WorkerThreadsTaskRunner(
+     int thread_pool_size, PlatformDebugLogLevel debug_log_level)
+     : debug_log_level_(debug_log_level) {
++  delayed_task_scheduler_ = std::make_unique<DelayedTaskScheduler>(
++      &pending_worker_tasks_);
++  delayed_task_scheduler_thread_ = delayed_task_scheduler_->Start();
++  StartWorkerThreads(thread_pool_size);
++  worker_thread_count_ = static_cast<int>(threads_.size());
++  // Historically threads_.size() including the scheduler thread.
++  number_of_threads_ = worker_thread_count_ + 1;
++}
++
++void WorkerThreadsTaskRunner::StartWorkerThreads(int count) {
+   Mutex platform_workers_mutex;
+   ConditionVariable platform_workers_ready;
+ 
+   Mutex::ScopedLock lock(platform_workers_mutex);
+-  int pending_platform_workers = thread_pool_size;
++  int pending_platform_workers = count;
++  int first_id = static_cast<int>(threads_.size());
+ 
+-  delayed_task_scheduler_ = std::make_unique<DelayedTaskScheduler>(
+-      &pending_worker_tasks_);
+-  threads_.push_back(delayed_task_scheduler_->Start());
+-
+-  for (int i = 0; i < thread_pool_size; i++) {
++  for (int i = 0; i < count; i++) {
+     auto worker_data = std::make_unique<PlatformWorkerData>(
+         PlatformWorkerData{&pending_worker_tasks_,
+                            &platform_workers_mutex,
+                            &platform_workers_ready,
+                            &pending_platform_workers,
+-                           i,
++                           first_id + i,
+                            debug_log_level_});
+     std::unique_ptr<uv_thread_t> t { new uv_thread_t() };
+     if (uv_thread_create(t.get(), PlatformWorkerThread, worker_data.get()) !=
+         0) {
++      pending_platform_workers -= count - i;
+       break;
+     }
+     worker_data.release();
+@@ -292,6 +337,15 @@ void WorkerThreadsTaskRunner::PostDelayedTask(
+     std::unique_ptr<v8::Task> task,
+     const v8::SourceLocation& location,
+     double delay_in_seconds) {
++  {
++    Mutex::ScopedLock lock(held_delayed_tasks_mutex_);
++    if (threads_stopped_) {
++      held_delayed_tasks_.push_back(
++          {std::make_unique<TaskQueueEntry>(std::move(task), priority),
++           delay_in_seconds});
++      return;
++    }
++  }
+   delayed_task_scheduler_->PostDelayedTask(
+       priority, std::move(task), delay_in_seconds);
+ }
+@@ -302,14 +356,117 @@ void WorkerThreadsTaskRunner::BlockingDrain() {
+ 
+ void WorkerThreadsTaskRunner::Shutdown() {
+   pending_worker_tasks_.Lock().Stop();
++  if (threads_stopped_) return;  // Nothing running; nothing to join.
+   delayed_task_scheduler_->Stop();
++  CHECK_EQ(0, uv_thread_join(delayed_task_scheduler_thread_.get()));
+   for (size_t i = 0; i < threads_.size(); i++) {
+     CHECK_EQ(0, uv_thread_join(threads_[i].get()));
+   }
+ }
+ 
+ int WorkerThreadsTaskRunner::NumberOfWorkerThreads() const {
+-  return threads_.size();
++  return number_of_threads_;
++}
++
++// Joins `thread`, giving up at `deadline` (uv_hrtime() nanoseconds).
++// Returns true if joined.
++static bool JoinThreadBefore(uv_thread_t* thread, uint64_t deadline) {
++#if defined(__linux__) && defined(__GLIBC__)
++  uint64_t now = uv_hrtime();
++  if (now >= deadline) return pthread_tryjoin_np(*thread, nullptr) == 0;
++  struct timespec ts;
++  clock_gettime(CLOCK_REALTIME, &ts);
++  uint64_t ns = static_cast<uint64_t>(ts.tv_nsec) + (deadline - now);
++  ts.tv_sec += static_cast<time_t>(ns / 1000000000);
++  ts.tv_nsec = static_cast<long>(ns % 1000000000);  // NOLINT(runtime/int)
++  return pthread_timedjoin_np(*thread, nullptr, &ts) == 0;
++#else
++  return uv_thread_join(thread) == 0;
++#endif
++}
++
++int WorkerThreadsTaskRunner::StopThreads(uint64_t timeout_ms) {
++  CHECK(!threads_stopped_);
++  const uint64_t deadline = uv_hrtime() + timeout_ms * 1000000;
++  const int count = static_cast<int>(threads_.size());
++
++  // 1. Retire the workers. Each finishes the task it is running, if any, then
++  //    exits; queued tasks are left in the queue.
++  pending_worker_tasks_.Lock().RequestExits(count);
++  std::vector<bool> joined(count, false);
++  int joined_count = 0;
++  for (int i = 0; i < count; i++) {
++    if (!JoinThreadBefore(threads_[i].get(), deadline)) break;
++    joined[i] = true;
++    joined_count++;
++  }
++
++  if (joined_count < count) {
++    // A worker is still busy, possibly waiting for this (main) thread. Back
++    // out: withdraw the exit requests nobody took, reap the workers that
++    // took one (they are exiting now), and replace those.
++    int retired = count - pending_worker_tasks_.Lock().CancelExitRequests();
++    while (joined_count < retired) {
++      for (int i = 0; i < count && joined_count < retired; i++) {
++        if (joined[i]) continue;
++#if defined(__linux__) && defined(__GLIBC__)
++        if (pthread_tryjoin_np(*threads_[i], nullptr) != 0) continue;
++#else
++        CHECK_EQ(0, uv_thread_join(threads_[i].get()));
++#endif
++        joined[i] = true;
++        joined_count++;
++      }
++      if (joined_count < retired) uv_sleep(1);
++    }
++    std::vector<std::unique_ptr<uv_thread_t>> still_running;
++    for (int i = 0; i < count; i++) {
++      if (!joined[i]) still_running.push_back(std::move(threads_[i]));
++    }
++    threads_ = std::move(still_running);
++    StartWorkerThreads(retired);
++    return UV_ETIMEDOUT;
++  }
++  threads_.clear();
++
++  // 2. Stop the delayed task scheduler, keeping its pending tasks. From here
++  //    on new delayed tasks are held too. Only this thread is left running
++  //    tasks, so nothing else can post concurrently, but take the lock anyway.
++  std::vector<DelayedTaskScheduler::ExportedTask> exported;
++  {
++    Mutex::ScopedLock lock(held_delayed_tasks_mutex_);
++    threads_stopped_ = true;
++  }
++  delayed_task_scheduler_->Export(&exported);
++  CHECK_EQ(0, uv_thread_join(delayed_task_scheduler_thread_.get()));
++  delayed_task_scheduler_thread_.reset();
++  delayed_task_scheduler_.reset();
++  {
++    Mutex::ScopedLock lock(held_delayed_tasks_mutex_);
++    for (auto& e : exported) {
++      held_delayed_tasks_.push_back({std::move(e.entry), e.delay_in_seconds});
++    }
++  }
++  return 0;
++}
++
++void WorkerThreadsTaskRunner::StartThreads() {
++  CHECK(threads_stopped_);
++  delayed_task_scheduler_ =
++      std::make_unique<DelayedTaskScheduler>(&pending_worker_tasks_);
++  delayed_task_scheduler_thread_ = delayed_task_scheduler_->Start();
++  StartWorkerThreads(worker_thread_count_);
++
++  std::vector<HeldDelayedTask> held;
++  {
++    Mutex::ScopedLock lock(held_delayed_tasks_mutex_);
++    threads_stopped_ = false;
++    held.swap(held_delayed_tasks_);
++  }
++  for (auto& h : held) {
++    delayed_task_scheduler_->PostDelayedTask(
++        h.entry->priority, std::move(h.entry->task), h.delay_in_seconds);
++  }
+ }
+ 
+ PerIsolatePlatformData::PerIsolatePlatformData(
+@@ -538,6 +695,14 @@ int NodePlatform::NumberOfWorkerThreads() {
+   return worker_thread_task_runner_->NumberOfWorkerThreads();
+ }
+ 
++int NodePlatform::PrepareFork(uint64_t timeout_ms) {
++  return worker_thread_task_runner_->StopThreads(timeout_ms);
++}
++
++void NodePlatform::AfterFork() {
++  worker_thread_task_runner_->StartThreads();
++}
++
+ void PerIsolatePlatformData::RunForegroundTask(std::unique_ptr<Task> task) {
+   if (isolate_->IsExecutionTerminating()) return;
+   DebugSealHandleScope scope(isolate_);
+@@ -797,15 +962,33 @@ std::unique_ptr<T> TaskQueue<T>::Locked::Pop() {
+ 
+ template <class T>
+ std::unique_ptr<T> TaskQueue<T>::Locked::BlockingPop() {
+-  while (queue_->task_queue_.empty() && !queue_->stopped_) {
++  while (queue_->task_queue_.empty() && !queue_->stopped_ &&
++         queue_->exit_requests_ == 0) {
+     queue_->tasks_available_.Wait(lock_);
+   }
+   if (queue_->stopped_) {
+     return std::unique_ptr<T>(nullptr);
+   }
++  if (queue_->exit_requests_ > 0) {
++    queue_->exit_requests_--;
++    return std::unique_ptr<T>(nullptr);
++  }
+   return queue_->PopTask();
+ }
+ 
++template <class T>
++void TaskQueue<T>::Locked::RequestExits(int count) {
++  queue_->exit_requests_ += count;
++  queue_->tasks_available_.Broadcast(lock_);
++}
++
++template <class T>
++int TaskQueue<T>::Locked::CancelExitRequests() {
++  int withdrawn = queue_->exit_requests_;
++  queue_->exit_requests_ = 0;
++  return withdrawn;
++}
++
+ template <class T>
+ void TaskQueue<T>::Locked::NotifyOfOutstandingCompletion() {
+   if (--queue_->outstanding_tasks_ == 0) {
+diff --git a/src/node_platform.h b/src/node_platform.h
+index 52e3e629..8a5cffe3 100644
+--- a/src/node_platform.h
++++ b/src/node_platform.h
+@@ -35,6 +35,11 @@ class TaskQueue {
+     void NotifyOfOutstandingCompletion();
+     void BlockingDrain();
+     void Stop();
++    // Make `count` callers of BlockingPop() return nullptr, one each, without
++    // stopping the queue. Used to retire worker threads before fork(2).
++    void RequestExits(int count);
++    // Withdraw exit requests nobody has taken yet; returns how many that was.
++    int CancelExitRequests();
+     // All queued tasks, in the order Pop() would have returned them. Store the
+     // result before iterating it: used directly as a range-for initializer,
+     // `Lock().PopAll()` keeps the lock held for the whole loop from C++23 on.
+@@ -80,6 +85,7 @@ class TaskQueue {
+   ConditionVariable outstanding_tasks_drained_;
+   int outstanding_tasks_;
+   bool stopped_;
++  int exit_requests_ = 0;
+   uint64_t next_sequence_ = 0;
+   PriorityQueue task_queue_;
+ };
+@@ -206,7 +212,18 @@ class WorkerThreadsTaskRunner {
+ 
+   int NumberOfWorkerThreads() const;
+ 
++  // Fork support. StopThreads() joins every worker thread and the delayed
++  // task scheduler thread. Tasks still queued stay queued, and pending
++  // delayed tasks are kept with their remaining delay; StartThreads() starts
++  // the same number of threads again and re-arms the delayed tasks. Both are
++  // main-thread only. StopThreads() returns UV_ETIMEDOUT, with all threads
++  // running again, if a worker doesn't finish its current task in time.
++  int StopThreads(uint64_t timeout_ms);
++  void StartThreads();
++  bool threads_stopped() const { return threads_stopped_; }
++
+  private:
++  void StartWorkerThreads(int count);
+   // A queue shared by all threads. The consumers are the worker threads which
+   // take tasks from it to run in PlatformWorkerThread(). The producers can be
+   // any thread. Both the foreground thread and the worker threads can push
+@@ -219,9 +236,25 @@ class WorkerThreadsTaskRunner {
+ 
+   class DelayedTaskScheduler;
+   std::unique_ptr<DelayedTaskScheduler> delayed_task_scheduler_;
++  std::unique_ptr<uv_thread_t> delayed_task_scheduler_thread_;
+ 
++  // Worker threads only; the scheduler thread is held separately.
+   std::vector<std::unique_ptr<uv_thread_t>> threads_;
++  // Reported to V8 by NumberOfWorkerThreads(), fixed at construction so that
++  // V8's job sizing doesn't change across StopThreads()/StartThreads().
++  int number_of_threads_ = 0;
++  int worker_thread_count_ = 0;
+   PlatformDebugLogLevel debug_log_level_ = PlatformDebugLogLevel::kNone;
++
++  // While threads are stopped, delayed tasks wait here (with their remaining
++  // delay) instead of in a scheduler thread.
++  struct HeldDelayedTask {
++    std::unique_ptr<TaskQueueEntry> entry;
++    double delay_in_seconds;
++  };
++  Mutex held_delayed_tasks_mutex_;
++  std::vector<HeldDelayedTask> held_delayed_tasks_;
++  bool threads_stopped_ = false;
+ };
+ 
+ class NodePlatform : public MultiIsolatePlatform {
+@@ -234,6 +267,12 @@ class NodePlatform : public MultiIsolatePlatform {
+   void DrainTasks(v8::Isolate* isolate) override;
+   void Shutdown();
+ 
++  // Fork support (see WorkerThreadsTaskRunner::StopThreads()). PrepareFork()
++  // leaves no platform-owned thread running; call fork(2) next, then
++  // AfterFork() in both processes. Returns 0 or UV_ETIMEDOUT.
++  int PrepareFork(uint64_t timeout_ms);
++  void AfterFork();
++
+   // v8::Platform implementation.
+   int NumberOfWorkerThreads() override;
+   void PostTaskOnWorkerThreadImpl(v8::TaskPriority priority,
+-- 
+2.51.0
+
