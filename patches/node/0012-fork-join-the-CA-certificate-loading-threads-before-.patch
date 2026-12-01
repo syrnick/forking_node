@@ -1,0 +1,147 @@
+From 543599b02b1f72607f7300048c7c26cf54014229 Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Fri, 20 Nov 2026 22:38:49 -0800
+Subject: [PATCH 12/15] fork: join the CA certificate loading threads before
+ forking
+
+require('tls') starts a thread that loads the CA certificates and is
+joined only at exit (CleanupCachedRootCertificates). The thread finishes
+on its own, so the single-thread check passed, but a forked child then
+tried to join a thread that only existed in its parent and crashed at
+exit with SIGSEGV. Found by the application track: every NestJS worker
+crashed this way on shutdown.
+
+fork() now joins the loaders first. The certificates stay cached and the
+loaders are not started again, so neither process joins at exit.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ src/crypto/crypto_context.cc   | 19 +++++++++++++++++++
+ src/crypto/crypto_util.h       |  6 ++++++
+ src/node_fork.cc               | 11 ++++++++++-
+ test/parallel/test-fork-tls.js | 29 +++++++++++++++++++++++++++++
+ 4 files changed, 64 insertions(+), 1 deletion(-)
+ create mode 100644 test/parallel/test-fork-tls.js
+
+diff --git a/src/crypto/crypto_context.cc b/src/crypto/crypto_context.cc
+index de1f3af1..947bfebc 100644
+--- a/src/crypto/crypto_context.cc
++++ b/src/crypto/crypto_context.cc
+@@ -1109,6 +1109,25 @@ X509_STORE* NewRootCertStore(Environment* env) {
+   return store;
+ }
+ 
++void JoinCertificateLoadingThreads() {
++  {
++    Mutex::ScopedLock lock(start_cert_loading_thread_mutex);
++    if (tried_cert_loading_off_thread.load() &&
++        cert_loading_thread_started.load()) {
++      uv_thread_join(&cert_loading_thread);
++      cert_loading_thread_started.store(false);
++    }
++  }
++  {
++    Mutex::ScopedLock lock(start_system_cert_loading_thread_mutex);
++    if (tried_system_cert_loading_off_thread.load() &&
++        system_cert_loading_thread_started.load()) {
++      uv_thread_join(&system_cert_loading_thread);
++      system_cert_loading_thread_started.store(false);
++    }
++  }
++}
++
+ void CleanupCachedRootCertificates() {
+   // Serialize with starters to avoid the race window.
+   {
+diff --git a/src/crypto/crypto_util.h b/src/crypto/crypto_util.h
+index 00ac9f67..12363925 100644
+--- a/src/crypto/crypto_util.h
++++ b/src/crypto/crypto_util.h
+@@ -77,6 +77,12 @@ void InitCrypto(v8::Local<v8::Object> target);
+ 
+ extern void UseExtraCaCerts(std::string_view file);
+ void CleanupCachedRootCertificates();
++// Joins the off-thread CA certificate loaders if they were started (waiting
++// for them to finish), so no joinable thread handle is carried across
++// fork(): a forked child can't join a thread that only existed in its
++// parent. The cached certificates stay loaded; the loaders aren't started
++// again.
++void JoinCertificateLoadingThreads();
+ 
+ int PasswordCallback(char* buf, int size, int rwflag, void* u);
+ int NoPasswordCallback(char* buf, int size, int rwflag, void* u);
+diff --git a/src/node_fork.cc b/src/node_fork.cc
+index 44e38632..79eefac9 100644
+--- a/src/node_fork.cc
++++ b/src/node_fork.cc
+@@ -5,7 +5,8 @@
+ // thread, with no JavaScript running in between:
+ //   1. refuse unless this is the only isolate, the inspector is off, and
+ //      we're on the main thread
+-//   2. optionally GC and finish sweeping; flush the concurrent compilers
++//   2. optionally GC and finish sweeping; flush the concurrent compilers;
++//      join the CA certificate loading threads if they were started
+ //   3. stop the platform's worker and delayed-task threads
+ //   4. stop the libuv thread pool; refuse if work is queued, running, or
+ //      completed with its callback still pending on the loop
+@@ -28,6 +29,9 @@
+ #if HAVE_INSPECTOR
+ #include "inspector_agent.h"
+ #endif
++#if HAVE_OPENSSL
++#include "crypto/crypto_util.h"
++#endif
+ 
+ #if defined(__linux__)
+ #include <dirent.h>
+@@ -337,6 +341,11 @@ static void Fork(const FunctionCallbackInfo<Value>& args) {
+ 
+   uint64_t t = uv_hrtime();
+   isolate->PrepareForFork(gc);
++#if HAVE_OPENSSL
++  // require('tls') starts a CA loading thread that finishes on its own but
++  // is only joined at exit; the child would try to join its parent's thread.
++  crypto::JoinCertificateLoadingThreads();
++#endif
+   record(kPrepareMs, t);
+ 
+   t = uv_hrtime();
+diff --git a/test/parallel/test-fork-tls.js b/test/parallel/test-fork-tls.js
+new file mode 100644
+index 00000000..f1a1a416
+--- /dev/null
++++ b/test/parallel/test-fork-tls.js
+@@ -0,0 +1,29 @@
++// Flags: --experimental-fork --no-warnings
++'use strict';
++// require('tls') starts a thread that loads the CA certificates and is only
++// joined at exit. fork() joins it first, so a child (which can't join its
++// parent's threads) exits cleanly, and so does the parent.
++const common = require('../common');
++if (!common.isLinux) common.skip('fork support is Linux-only');
++if (!common.hasCrypto) common.skip('missing crypto');
++
++const assert = require('assert');
++const { once } = require('events');
++const { fork } = require('node:fork');
++
++require('tls');
++
++(async () => {
++  for (const exit of ['process.exit', 'natural']) {
++    const child = fork({ gc: false });
++    if (child === 0) {
++      // The certificates loaded before the fork are still usable.
++      const ok = require('tls').rootCertificates.length > 0;
++      process.removeAllListeners('exit');
++      if (exit === 'process.exit') process.exit(ok ? 0 : 1);
++      process.exitCode = ok ? 0 : 1;
++      return;
++    }
++    assert.deepStrictEqual(await once(child, 'exit'), [0, null]);
++  }
++})().then(common.mustCall());
+-- 
+2.51.0
+

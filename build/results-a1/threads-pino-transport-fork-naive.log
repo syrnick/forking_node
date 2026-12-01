@@ -1,0 +1,11 @@
+Error: Error: EAGAIN: other isolates are alive (worker_threads), fork
+    at fork (node:internal/fork:256:13)
+    at runFork (/w/apps/harness/run.js:116:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at check (/w/apps/harness/drive.js:57:52)
+    at Socket.<anonymous> (/w/apps/harness/drive.js:51:42)
+    at Socket.emit (node:events:514:20)
+    at addChunk (node:internal/streams/readable:605:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:556:3)
+    at Readable.push (node:internal/streams/readable:436:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:194:23)

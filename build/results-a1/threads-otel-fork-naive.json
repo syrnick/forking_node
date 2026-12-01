@@ -1,0 +1,111 @@
+{
+  "app": "threads",
+  "mode": "fork-naive",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/build/node-v26.13.1/out/Release/node",
+  "ready": {
+    "event": "ready",
+    "mode": "fork-naive",
+    "port": 23408,
+    "bootMs": 269.6,
+    "loadMs": 236.32,
+    "workers": [
+      {
+        "pid": 30,
+        "forkCallMs": 4.17,
+        "forkToListeningMs": 22.09
+      },
+      {
+        "pid": 41,
+        "forkCallMs": 5.14,
+        "forkToListeningMs": 17.95
+      },
+      {
+        "pid": 52,
+        "forkCallMs": 6.69,
+        "forkToListeningMs": 12.81
+      },
+      {
+        "pid": 63,
+        "forkCallMs": 5.53,
+        "forkToListeningMs": 7.88
+      }
+    ],
+    "atMs": 282
+  },
+  "load": {
+    "concurrency": 32,
+    "seconds": 10.02,
+    "requests": 557266,
+    "ok": 557264,
+    "rps": 55637,
+    "latencyMs": {
+      "p50": 0.42,
+      "p90": 0.89,
+      "p99": 1.59,
+      "max": 24.19
+    },
+    "errors": 4,
+    "errorSamples": [
+      {
+        "atMs": 16,
+        "path": "/db/701",
+        "error": "ECONNRESET"
+      },
+      {
+        "atMs": 1,
+        "path": "/db/1",
+        "error": "request timeout"
+      },
+      {
+        "atMs": 2,
+        "path": "/db/21",
+        "error": "request timeout"
+      },
+      {
+        "atMs": 13,
+        "path": "/db/661",
+        "error": "request timeout"
+      }
+    ],
+    "invalid": 2,
+    "invalidSamples": [
+      {
+        "path": "/db/101",
+        "status": 200,
+        "pid": "30",
+        "body": "{\"id\":61,\"name\":\"item-61\"}"
+      },
+      {
+        "path": "/db/61",
+        "status": 200,
+        "pid": "41",
+        "body": "{\"id\":1,\"name\":\"item-1\"}"
+      }
+    ],
+    "perWorker": {
+      "30": 3,
+      "41": 157141,
+      "52": 173159,
+      "63": 226963
+    },
+    "collected": {
+      "/id/uuid": 9951,
+      "/id/uuidv7": 9951,
+      "/id/uuidv4": 9951,
+      "/id/nanoid": 9933
+    },
+    "duplicates": {
+      "/id/nanoid": 18
+    }
+  },
+  "killed": null,
+  "exit": {
+    "error": "no exit event within 30000 ms"
+  },
+  "serverExit": {
+    "code": 1,
+    "signal": null
+  }
+}

@@ -1,0 +1,73 @@
+(node:35500) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+/build/node-v26.13.1/out/Release/cctest:1
+throw new Error('uncaught')
+^
+
+Error: uncaught
+    at /build/node-v26.13.1/out/Release/cctest:1:7
+    at embedderRunCjs (node:internal/main/embedding:98:10)
+    at embedderRunEntryPoint (node:internal/main/embedding:177:12)
+
+Node.js v26.13.1
+(node:35500) [DEP0192] DeprecationWarning: The _tls_common module is deprecated. Use `node:tls` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:35500) [DEP0192] DeprecationWarning: The _tls_wrap module is deprecated. Use `node:tls` instead.
+(node:35500) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(node:35500) [DEP0025] DeprecationWarning: sys is deprecated. Use `node:util` instead.
+(node:35500) ExperimentalWarning: WASI is an experimental feature and might change at any time
+(node:35500) ExperimentalWarning: FFI is an experimental feature and might change at any time
+(node:35500) [DEP0192] DeprecationWarning: The _tls_common module is deprecated. Use `node:tls` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:35500) [DEP0192] DeprecationWarning: The _tls_wrap module is deprecated. Use `node:tls` instead.
+(node:35500) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(node:35500) [DEP0025] DeprecationWarning: sys is deprecated. Use `node:util` instead.
+(node:35500) ExperimentalWarning: WASI is an experimental feature and might change at any time
+(node:35500) ExperimentalWarning: FFI is an experimental feature and might change at any time
+t: 0.041ms
+session: 0.043ms
+<anonymous_script>:1
+process.getBuiltinModule('timers').setImmediate(() => { throw new Error('uncaught'); }), 0
+                                                        ^
+
+Error: uncaught
+    at Immediate.<anonymous> (<anonymous>:1:63)
+    at process.processImmediate (node:internal/timers:574:21)
+
+Node.js v26.13.1
+/build/node-v26.13.1/out/Release/cctest:19
+if (process.argv.includes('--throw')) throw new Error('uncaught');
+                                      ^
+
+Error: uncaught
+    at /build/node-v26.13.1/out/Release/cctest:19:45
+    at embedderRunCjs (node:internal/main/embedding:98:10)
+    at embedderRunEntryPoint (node:internal/main/embedding:177:12)
+
+Node.js v26.13.1
+session: 0.041ms
+<anonymous_script>:1
+process.getBuiltinModule('timers').setImmediate(() => { throw new Error('uncaught'); }), 0
+                                                        ^
+
+Error: uncaught
+    at Immediate.<anonymous> (<anonymous>:1:63)
+    at process.processImmediate (node:internal/timers:574:21)
+
+Node.js v26.13.1
+/build/node-v26.13.1/out/Release/cctest:19
+if (process.argv.includes('--throw')) throw new Error('uncaught');
+                                      ^
+
+Error: uncaught
+    at /build/node-v26.13.1/out/Release/cctest:19:45
+    at embedderRunCjs (node:internal/main/embedding:98:10)
+    at embedderRunEntryPoint (node:internal/main/embedding:177:12)
+
+Node.js v26.13.1
+Running main() from ../deps/googletest/src/gtest_main.cc
+Frame:     at embedded:esm.mjs:3:15
+Frame:     at /test-cjs.js:2:15
+Frame:     at embedded:esm.mjs:3:15
+[==========] 287 tests from 37 test suites ran. (4223 ms total)
+[  PASSED  ] 287 tests.

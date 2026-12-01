@@ -1,0 +1,128 @@
+{
+  "app": "bare",
+  "mode": "fork-hooks",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/build/node-v26.13.1/out/Release/node",
+  "ready": {
+    "event": "ready",
+    "mode": "fork-hooks",
+    "port": 36676,
+    "bootMs": 18.55,
+    "loadMs": 3.41,
+    "workers": [
+      {
+        "pid": 183,
+        "forkCallMs": 3.86,
+        "forkToListeningMs": 13.12
+      },
+      {
+        "pid": 194,
+        "forkCallMs": 2.78,
+        "forkToListeningMs": 9.3
+      },
+      {
+        "pid": 205,
+        "forkCallMs": 2.88,
+        "forkToListeningMs": 6.55
+      },
+      {
+        "pid": 216,
+        "forkCallMs": 2.96,
+        "forkToListeningMs": 5.28
+      }
+    ],
+    "atMs": 33
+  },
+  "load": {
+    "concurrency": 32,
+    "seconds": 30,
+    "requests": 1662259,
+    "ok": 1662259,
+    "rps": 55407,
+    "latencyMs": {
+      "p50": 0.53,
+      "p90": 0.68,
+      "p99": 1.15,
+      "max": 11.01
+    },
+    "errors": 4,
+    "errorSamples": [
+      {
+        "atMs": 10036,
+        "path": "/id",
+        "error": "ECONNRESET"
+      },
+      {
+        "atMs": 10036,
+        "path": "/work",
+        "error": "ECONNRESET"
+      },
+      {
+        "atMs": 10036,
+        "path": "/work",
+        "error": "ECONNRESET"
+      },
+      {
+        "atMs": 10036,
+        "path": "/work",
+        "error": "ECONNRESET"
+      }
+    ],
+    "invalid": 0,
+    "invalidSamples": [],
+    "perWorker": {
+      "183": 69847,
+      "194": 437721,
+      "205": 349162,
+      "216": 805529
+    },
+    "collected": {
+      "/id": 554087
+    },
+    "duplicates": {}
+  },
+  "killed": {
+    "pid": 183,
+    "atMs": 10036
+  },
+  "exit": {
+    "event": "exit",
+    "mode": "fork-hooks",
+    "workers": [
+      {
+        "pid": 183,
+        "forkCallMs": 3.86,
+        "forkToListeningMs": 13.12,
+        "exitCode": null,
+        "signal": "SIGKILL"
+      },
+      {
+        "pid": 194,
+        "forkCallMs": 2.78,
+        "forkToListeningMs": 9.3,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 205,
+        "forkCallMs": 2.88,
+        "forkToListeningMs": 6.55,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 216,
+        "forkCallMs": 2.96,
+        "forkToListeningMs": 5.28,
+        "exitCode": 0,
+        "signal": null
+      }
+    ],
+    "atMs": 30501
+  },
+  "serverExit": {
+    "code": 0,
+    "signal": null
+  }
+}

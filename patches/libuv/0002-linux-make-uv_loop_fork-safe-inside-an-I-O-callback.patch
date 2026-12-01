@@ -1,0 +1,221 @@
+From 73f87b91aff9393697bafd24e6ce19938b227242 Mon Sep 17 00:00:00 2001
+From: Alexander Sorokin <syrnick@gmail.com>
+Date: Sat, 21 Nov 2026 00:27:26 -0800
+Subject: [PATCH 2/2] linux: make uv_loop_fork() safe inside an I/O callback
+
+A process usually forks from inside a callback that uv__io_poll() is
+dispatching. In the child, uv_loop_fork() replaced the epoll instance,
+but the uv__io_poll() frame went on with the rest of the parent's event
+batch and with the parent's epoll fd in a local variable. It dispatched
+the parent's events, and for events whose watcher was gone it called
+epoll_ctl(EPOLL_CTL_DEL) on the stale fd number, which by then could
+belong to an epoll instance another thread had created. Node.js's fork
+support saw this as a platform thread whose wakeup fd had silently been
+removed from its epoll set, so the child hung at exit.
+
+uv__io_fork() now invalidates the in-flight events and uv__io_poll()
+returns as soon as the callback does. The watchers are re-armed on the
+new epoll instance in the next loop iteration, as before.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ src/unix/linux.c | 43 +++++++++++++++++++++----
+ test/test-fork.c | 83 ++++++++++++++++++++++++++++++++++++++++++++++++
+ test/test-list.h |  2 ++
+ 3 files changed, 122 insertions(+), 6 deletions(-)
+
+diff --git a/src/unix/linux.c b/src/unix/linux.c
+index 1109648..59b00af 100644
+--- a/src/unix/linux.c
++++ b/src/unix/linux.c
+@@ -654,9 +654,37 @@ int uv__platform_loop_init(uv_loop_t* loop) {
+ }
+ 
+ 
++struct uv__invalidate {
++  struct epoll_event (*prep)[256];
++  struct epoll_event* events;
++  int nfds;
++  /* Set by uv__io_fork() when uv_loop_fork() runs inside a callback that
++   * uv__io_poll() is dispatching (a fork from inside the event loop). */
++  int forked;
++};
++
+ int uv__io_fork(uv_loop_t* loop) {
+-  int err;
++  uv__loop_internal_fields_t* lfields;
++  struct uv__invalidate* inv;
+   struct watcher_list* root;
++  int err;
++  int i;
++
++  /* Forked from inside a callback that uv__io_poll() is dispatching: the
++   * rest of its event batch came from the parent's epoll instance, and its
++   * stack frame holds the parent's epoll fd, which is about to be closed and
++   * whose number can be reused (by an epoll instance another thread creates,
++   * for example). Drop the remaining events and make uv__io_poll() return as
++   * soon as the callback does; the watchers are re-armed on the new epoll
++   * instance in the next loop iteration.
++   */
++  lfields = uv__get_internal_fields(loop);
++  inv = lfields->inv;
++  if (inv != NULL) {
++    for (i = 0; i < inv->nfds; i++)
++      inv->events[i].data.fd = -1;
++    inv->forked = 1;
++  }
+ 
+   root = uv__inotify_watchers(loop)->rbh_root;
+ 
+@@ -689,11 +717,6 @@ void uv__platform_loop_delete(uv_loop_t* loop) {
+ }
+ 
+ 
+-struct uv__invalidate {
+-  struct epoll_event (*prep)[256];
+-  struct epoll_event* events;
+-  int nfds;
+-};
+ 
+ 
+ void uv__platform_invalidate_fd(uv_loop_t* loop, int fd) {
+@@ -1434,6 +1457,7 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
+   inv.events = events;
+   inv.prep = &prep;
+   inv.nfds = -1;
++  inv.forked = 0;
+ 
+   for (;;) {
+     if (loop->nfds == 0)
+@@ -1550,6 +1574,13 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
+       }
+     }
+ 
++    /* uv_loop_fork() ran in a callback: epollfd and the signal and io_uring
++     * state of this batch belong to the parent. */
++    if (inv.forked) {
++      lfields->inv = NULL;
++      return;
++    }
++
+     uv__metrics_inc_events(loop, nevents);
+     if (reset_timeout != 0) {
+       timeout = user_timeout;
+diff --git a/test/test-fork.c b/test/test-fork.c
+index fe42f03..6e31dd5 100644
+--- a/test/test-fork.c
++++ b/test/test-fork.c
+@@ -243,6 +243,89 @@ void fork_signal_to_child_cb(uv_signal_t* handle, int signum)
+ }
+ 
+ 
++/* Forking from inside an I/O callback. The rest of that epoll batch came
++ * from the parent's epoll instance: the child must not dispatch it from the
++ * same uv__io_poll() call (and must not touch the parent's epoll fd, whose
++ * number can be reused). Events that are still pending come back on the
++ * child's new epoll instance in a later loop iteration.
++ */
++static uv_poll_t fork_in_cb_a;
++static uv_poll_t fork_in_cb_b;
++static uv_check_t fork_in_cb_check;
++static pid_t fork_in_cb_pid = -1;
++static int fork_in_cb_child;
++static int fork_in_cb_checks;
++static int fork_in_cb_b_calls;
++static int fork_in_cb_b_stale;
++
++static void fork_in_cb_stop_all(void) {
++  uv_poll_stop(&fork_in_cb_a);
++  uv_poll_stop(&fork_in_cb_b);
++  uv_check_stop(&fork_in_cb_check);
++}
++
++static void fork_in_cb_check_cb(uv_check_t* handle) {
++  if (fork_in_cb_child)
++    fork_in_cb_checks++;
++}
++
++static void fork_in_cb_b_cb(uv_poll_t* handle, int status, int events) {
++  ASSERT_OK(status);
++  fork_in_cb_b_calls++;
++  /* In the child, a call before any check callback ran would be the
++   * parent's event, dispatched from the parent's batch. */
++  if (fork_in_cb_child && fork_in_cb_checks == 0)
++    fork_in_cb_b_stale = 1;
++  fork_in_cb_stop_all();
++}
++
++static void fork_in_cb_a_cb(uv_poll_t* handle, int status, int events) {
++  ASSERT_OK(status);
++  uv_poll_stop(handle);
++  fork_in_cb_pid = fork();
++  ASSERT_NE(fork_in_cb_pid, -1);
++  if (fork_in_cb_pid == 0) {
++    ASSERT_OK(uv_loop_fork(handle->loop));
++    fork_in_cb_child = 1;
++  }
++}
++
++TEST_IMPL(fork_in_io_callback) {
++  uv_loop_t* loop;
++  int a[2];
++  int b[2];
++
++  loop = uv_default_loop();
++  ASSERT_OK(socketpair(AF_UNIX, SOCK_STREAM, 0, a));
++  ASSERT_OK(socketpair(AF_UNIX, SOCK_STREAM, 0, b));
++  /* Both readable before the loop runs, registered A then B, so the first
++   * epoll_wait() reports A then B in one batch. */
++  ASSERT_EQ(1, write(a[1], "a", 1));
++  ASSERT_EQ(1, write(b[1], "b", 1));
++  ASSERT_OK(uv_poll_init(loop, &fork_in_cb_a, a[0]));
++  ASSERT_OK(uv_poll_init(loop, &fork_in_cb_b, b[0]));
++  ASSERT_OK(uv_check_init(loop, &fork_in_cb_check));
++  ASSERT_OK(uv_check_start(&fork_in_cb_check, fork_in_cb_check_cb));
++  ASSERT_OK(uv_poll_start(&fork_in_cb_a, UV_READABLE, fork_in_cb_a_cb));
++  ASSERT_OK(uv_poll_start(&fork_in_cb_b, UV_READABLE, fork_in_cb_b_cb));
++
++  ASSERT_OK(uv_run(loop, UV_RUN_DEFAULT));
++  ASSERT_EQ(1, fork_in_cb_b_calls);
++
++  if (fork_in_cb_child) {
++    /* B's byte is still unread, so the child sees it on its own epoll
++     * instance, after a check callback. */
++    ASSERT_OK(fork_in_cb_b_stale);
++    ASSERT_GE(fork_in_cb_checks, 1);
++  } else {
++    assert_wait_child(fork_in_cb_pid);
++  }
++
++  MAKE_VALGRIND_HAPPY(loop);
++  return 0;
++}
++
++
+ TEST_IMPL(fork_signal_to_child) {
+   /* A signal handler installed before forking
+      is run only in the child when the child is signalled. */
+diff --git a/test/test-list.h b/test/test-list.h
+index b032c64..1fd9158 100644
+--- a/test/test-list.h
++++ b/test/test-list.h
+@@ -574,6 +574,7 @@ TEST_DECLARE   (readable_on_eof)
+ #ifndef _WIN32
+ TEST_DECLARE  (fork_timer)
+ TEST_DECLARE  (fork_socketpair)
++TEST_DECLARE  (fork_in_io_callback)
+ TEST_DECLARE  (fork_socketpair_started)
+ TEST_DECLARE  (fork_signal_to_child)
+ TEST_DECLARE  (fork_signal_to_child_closed)
+@@ -1248,6 +1249,7 @@ TASK_LIST_START
+ #ifndef _WIN32
+   TEST_ENTRY  (fork_timer)
+   TEST_ENTRY  (fork_socketpair)
++  TEST_ENTRY  (fork_in_io_callback)
+   TEST_ENTRY  (fork_socketpair_started)
+   TEST_ENTRY  (fork_signal_to_child)
+   TEST_ENTRY  (fork_signal_to_child_closed)
+-- 
+2.51.0
+

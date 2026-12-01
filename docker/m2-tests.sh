@@ -9,8 +9,8 @@ mkdir -p /results
 chown -R 1000:1000 "$TREE" /results
 as_user() { setpriv --reuid=1000 --regid=1000 --clear-groups env HOME=/tmp "$@"; }
 cd "$TREE"
-FORK_TESTS="parallel/test-fork-api parallel/test-fork-hooks parallel/test-fork-module
-  parallel/test-fork-random parallel/test-fork-refusals parallel/test-internal-fork
+FORK_TESTS="parallel/test-fork-api parallel/test-fork-child parallel/test-fork-hooks parallel/test-fork-in-io-callback parallel/test-fork-listen parallel/test-fork-module
+  parallel/test-fork-random parallel/test-fork-refusals parallel/test-fork-tls parallel/test-internal-fork
   parallel/test-internal-fork-refusals"
 RELATED="parallel/test-module-builtin-experimental parallel/test-module-builtin-policies
   parallel/test-module-builtin parallel/test-cli-node-options-docs

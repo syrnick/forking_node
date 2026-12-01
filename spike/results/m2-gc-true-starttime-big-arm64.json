@@ -1,0 +1,105 @@
+{
+  "mode": "starttime",
+  "forkImpl": "api",
+  "forkLog": {
+    "attempts": 102,
+    "refusals": {}
+  },
+  "node": "v26.13.1",
+  "arch": "arm64",
+  "app": "big",
+  "runs": 100,
+  "execArgv": [
+    "--expose-gc",
+    "--allow-natives-syntax",
+    "--experimental-fork",
+    "--expose-internals",
+    "--no-warnings"
+  ],
+  "masterAppLoadMs": 607,
+  "coldBootToFirstResponseMs": {
+    "n": 100,
+    "min": 439.24,
+    "p10": 443.09,
+    "median": 456.7,
+    "p90": 481.29,
+    "max": 507.92
+  },
+  "forkToFirstResponseMs": {
+    "n": 100,
+    "min": 15.5,
+    "p10": 16,
+    "median": 16.92,
+    "p90": 19.06,
+    "max": 23.75
+  },
+  "forkSyscallMs": {
+    "n": 100,
+    "min": 11.45,
+    "p10": 11.92,
+    "median": 13.07,
+    "p90": 14.9,
+    "max": 18.07
+  },
+  "forkGc": true,
+  "forkPauseMs": {
+    "prepare": {
+      "n": 100,
+      "min": 10.08,
+      "p10": 10.53,
+      "median": 11.52,
+      "p90": 13.4,
+      "max": 16.3
+    },
+    "platformStop": {
+      "n": 100,
+      "min": 0.12,
+      "p10": 0.13,
+      "median": 0.15,
+      "p90": 0.18,
+      "max": 1.31
+    },
+    "poolStop": {
+      "n": 100,
+      "min": 0,
+      "p10": 0,
+      "median": 0,
+      "p90": 0,
+      "max": 0
+    },
+    "checks": {
+      "n": 100,
+      "min": 0.03,
+      "p10": 0.03,
+      "median": 0.04,
+      "p90": 0.04,
+      "max": 0.05
+    },
+    "fork": {
+      "n": 100,
+      "min": 0.66,
+      "p10": 0.75,
+      "median": 0.9,
+      "p90": 1.18,
+      "max": 1.33
+    },
+    "restart": {
+      "n": 100,
+      "min": 0.19,
+      "p10": 0.23,
+      "median": 0.26,
+      "p90": 0.31,
+      "max": 0.37
+    },
+    "total": {
+      "n": 100,
+      "min": 11.33,
+      "p10": 11.8,
+      "median": 12.94,
+      "p90": 14.76,
+      "max": 17.94
+    }
+  },
+  "forkFailures": [],
+  "ratioMedian": "3.7%"
+}

@@ -1,0 +1,70 @@
+== node v26.13.1 x64 v8=14.6.202.34-node.40 uv=1.52.1
+== mappings marked VmFlags 'dc' (MADV_DONTFORK) in a node process (expect 0 on the patched build)
+41
+rosetta error: futex(FUTEX_LOCK_PI_PRIVATE) failure: 35
+ child 0 pid=54 served=undefined/50 exit={"exited":true,"code":-1,"signal":5,"ms":0} error=timeout after 10000ms on / => FAIL
+rosetta error: futex(FUTEX_LOCK_PI_PRIVATE) failure: 35
+ child 1 pid=55 served=undefined/50 exit={"exited":true,"code":-1,"signal":5,"ms":0} error=timeout after 10000ms on / => FAIL
+wrote /spike/results/stock-correctness-hard-x64.json
+{"pass":0,"fail":2,"hangs":0,"distinctMathRandom":1,"distinctRandomBytes":1}
+== node v26.13.1 x64 v8=14.6.202.34-node.40 uv=1.52.1
+== mappings marked VmFlags 'dc' (MADV_DONTFORK) in a node process (expect 0 on the patched build)
+0
+=== --expose-gc --allow-natives-syntax master.js correctness --children 20 --gcs 1000 --exit hard
+child 0 pid=56 served=50/50 exit={"exited":false,"hang":true,"ms":10272,"dump":"/spike/results/hang-x64-hard-0-56.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 1 pid=67 served=undefined/50 exit={"exited":false,"hang":true,"ms":10216,"dump":"/spike/results/hang-x64-hard-1-67.txt"} error=timeout after 10000ms on / => FAIL
+child 2 pid=78 served=undefined/50 exit={"exited":false,"hang":true,"ms":10212,"dump":"/spike/results/hang-x64-hard-2-78.txt"} error=timeout after 10000ms on / => FAIL
+child 3 pid=89 served=undefined/50 exit={"exited":false,"hang":true,"ms":10208,"dump":"/spike/results/hang-x64-hard-3-89.txt"} error=timeout after 10000ms on / => FAIL
+child 4 pid=100 served=50/50 gc(major=750,minor=250,intact=true,33008ms) jit(natural=NO,maglev=false,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":23,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":12}  => FAIL
+child 5 pid=105 served=50/50 gc(major=750,minor=251,intact=true,33509ms) jit(natural=NO,maglev=false,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":22,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":15}  => FAIL
+child 6 pid=110 served=undefined/50 exit={"exited":false,"hang":true,"ms":10209,"dump":"/spike/results/hang-x64-hard-6-110.txt"} error=timeout after 10000ms on / => FAIL
+child 7 pid=121 served=50/50 gc(major=750,minor=250,intact=true,33160ms) jit(natural=NO,maglev=false,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":21,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":12}  => FAIL
+child 8 pid=126 served=50/50 exit={"exited":false,"hang":true,"ms":10205,"dump":"/spike/results/hang-x64-hard-8-126.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 9 pid=137 served=50/50 gc(major=750,minor=250,intact=true,32949ms) jit(natural=NO,maglev=false,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":21,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":13}  => FAIL
+child 10 pid=142 served=undefined/50 exit={"exited":false,"hang":true,"ms":10211,"dump":"/spike/results/hang-x64-hard-10-142.txt"} error=timeout after 10000ms on / => FAIL
+child 11 pid=153 served=undefined/50 exit={"exited":false,"hang":true,"ms":10213,"dump":"/spike/results/hang-x64-hard-11-153.txt"} error=timeout after 10000ms on / => FAIL
+child 12 pid=164 served=50/50 gc(major=750,minor=250,intact=true,33426ms) jit(natural=NO,maglev=false,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":21,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":16}  => FAIL
+child 13 pid=169 served=undefined/50 exit={"exited":false,"hang":true,"ms":10223,"dump":"/spike/results/hang-x64-hard-13-169.txt"} error=timeout after 10000ms on / => FAIL
+child 14 pid=180 served=undefined/50 exit={"exited":false,"hang":true,"ms":10214,"dump":"/spike/results/hang-x64-hard-14-180.txt"} error=timeout after 10000ms on / => FAIL
+child 15 pid=191 served=undefined/50 exit={"exited":false,"hang":true,"ms":10208,"dump":"/spike/results/hang-x64-hard-15-191.txt"} error=timeout after 10000ms on / => FAIL
+child 16 pid=202 served=undefined/50 exit={"exited":false,"hang":true,"ms":10208,"dump":"/spike/results/hang-x64-hard-16-202.txt"} error=timeout after 10000ms on / => FAIL
+child 17 pid=213 served=50/50 gc(major=750,minor=250,intact=true,33158ms) jit(natural=NO,maglev=false,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":21,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":15}  => FAIL
+child 18 pid=218 served=undefined/50 exit={"exited":false,"hang":true,"ms":10203,"dump":"/spike/results/hang-x64-hard-18-218.txt"} error=timeout after 10000ms on / => FAIL
+child 19 pid=229 served=50/50 gc(major=750,minor=250,intact=true,33328ms) jit(natural=NO,maglev=false,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":22,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":11}  => FAIL
+{"pass":0,"fail":20,"hangs":13,"distinctMathRandom":2,"distinctRandomBytes":8}
+=== --expose-gc --allow-natives-syntax master.js correctness --children 10 --gcs 1000 --exit process.exit
+child 0 pid=247 served=50/50 exit={"exited":false,"hang":true,"ms":10218,"dump":"/spike/results/hang-x64-process.exit-0-247.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 1 pid=258 served=50/50 gc(major=750,minor=250,intact=true,32336ms) jit(natural=NO,maglev=false,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":23,"promiseOk":true} exit={"exited":true,"code":-1,"signal":11,"ms":13}  => FAIL
+child 2 pid=263 served=undefined/50 exit={"exited":false,"hang":true,"ms":10207,"dump":"/spike/results/hang-x64-process.exit-2-263.txt"} error=timeout after 10000ms on / => FAIL
+child 3 pid=274 served=undefined/50 exit={"exited":false,"hang":true,"ms":10216,"dump":"/spike/results/hang-x64-process.exit-3-274.txt"} error=timeout after 10000ms on / => FAIL
+child 4 pid=285 served=undefined/50 exit={"exited":false,"hang":true,"ms":10212,"dump":"/spike/results/hang-x64-process.exit-4-285.txt"} error=timeout after 10000ms on / => FAIL
+child 5 pid=296 served=undefined/50 exit={"exited":false,"hang":true,"ms":10214,"dump":"/spike/results/hang-x64-process.exit-5-296.txt"} error=timeout after 10000ms on / => FAIL
+child 6 pid=307 served=undefined/50 exit={"exited":false,"hang":true,"ms":10213,"dump":"/spike/results/hang-x64-process.exit-6-307.txt"} error=timeout after 10000ms on / => FAIL
+child 7 pid=318 served=undefined/50 exit={"exited":false,"hang":true,"ms":10213,"dump":"/spike/results/hang-x64-process.exit-7-318.txt"} error=timeout after 10000ms on / => FAIL
+child 8 pid=329 served=50/50 gc(major=750,minor=250,intact=true,32287ms) jit(natural=NO,maglev=false,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":23,"promiseOk":true} exit={"exited":true,"code":-1,"signal":11,"ms":11}  => FAIL
+child 9 pid=334 served=undefined/50 exit={"exited":false,"hang":true,"ms":10207,"dump":"/spike/results/hang-x64-process.exit-9-334.txt"} error=timeout after 10000ms on / => FAIL
+{"pass":0,"fail":10,"hangs":8,"distinctMathRandom":2,"distinctRandomBytes":3}
+=== --expose-gc --allow-natives-syntax master.js correctness --children 10 --gcs 1000 --exit natural
+child 0 pid=358 served=50/50 exit={"exited":false,"hang":true,"ms":10204,"dump":"/spike/results/hang-x64-natural-0-358.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 1 pid=369 served=undefined/50 exit={"exited":false,"hang":true,"ms":10213,"dump":"/spike/results/hang-x64-natural-1-369.txt"} error=timeout after 10000ms on / => FAIL
+child 2 pid=380 served=undefined/50 exit={"exited":false,"hang":true,"ms":10216,"dump":"/spike/results/hang-x64-natural-2-380.txt"} error=timeout after 10000ms on / => FAIL
+child 3 pid=391 served=undefined/50 exit={"exited":false,"hang":true,"ms":10211,"dump":"/spike/results/hang-x64-natural-3-391.txt"} error=timeout after 10000ms on / => FAIL
+child 4 pid=402 served=undefined/50 exit={"exited":false,"hang":true,"ms":10213,"dump":"/spike/results/hang-x64-natural-4-402.txt"} error=timeout after 10000ms on / => FAIL
+child 5 pid=413 served=undefined/50 exit={"exited":false,"hang":true,"ms":10217,"dump":"/spike/results/hang-x64-natural-5-413.txt"} error=timeout after 10000ms on / => FAIL
+child 6 pid=424 served=50/50 gc(major=750,minor=250,intact=true,32393ms) jit(natural=NO,maglev=false,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":21,"promiseOk":true} exit={"exited":false,"hang":true,"ms":10211,"dump":"/spike/results/hang-x64-natural-6-424.txt"}  => FAIL
+child 7 pid=440 served=undefined/50 exit={"exited":false,"hang":true,"ms":10209,"dump":"/spike/results/hang-x64-natural-7-440.txt"} error=timeout after 10000ms on / => FAIL
+child 8 pid=451 served=undefined/50 exit={"exited":false,"hang":true,"ms":10213,"dump":"/spike/results/hang-x64-natural-8-451.txt"} error=timeout after 10000ms on / => FAIL
+child 9 pid=462 served=50/50 gc(major=750,minor=250,intact=true,32576ms) jit(natural=NO,maglev=false,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":21,"promiseOk":true} exit={"exited":false,"hang":true,"ms":10225,"dump":"/spike/results/hang-x64-natural-9-462.txt"}  => FAIL
+{"pass":0,"fail":10,"hangs":10,"distinctMathRandom":2,"distinctRandomBytes":3}
+=== --expose-gc --allow-natives-syntax --single-threaded master.js correctness --children 10 --gcs 1000 --exit natural --tag single-threaded
+child 0 pid=491 served=50/50 exit={"exited":false,"hang":true,"ms":10210,"dump":"/spike/results/hang-x64-natural-0-491.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 1 pid=502 served=50/50 gc(major=750,minor=250,intact=true,33833ms) jit(natural=NO,maglev=true,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":23,"promiseOk":true} exit={"exited":false,"hang":true,"ms":10223,"dump":"/spike/results/hang-x64-natural-1-502.txt"}  => FAIL
+child 2 pid=518 served=50/50 gc(major=750,minor=250,intact=true,34237ms) jit(natural=NO,maglev=true,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":23,"promiseOk":true} exit={"exited":false,"hang":true,"ms":10218,"dump":"/spike/results/hang-x64-natural-2-518.txt"}  => FAIL
+child 3 pid=534 served=50/50 exit={"exited":false,"hang":true,"ms":10208,"dump":"/spike/results/hang-x64-natural-3-534.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 4 pid=545 served=50/50 exit={"exited":false,"hang":true,"ms":10213,"dump":"/spike/results/hang-x64-natural-4-545.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 5 pid=556 served=50/50 exit={"exited":false,"hang":true,"ms":10211,"dump":"/spike/results/hang-x64-natural-5-556.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 6 pid=567 served=50/50 exit={"exited":false,"hang":true,"ms":10211,"dump":"/spike/results/hang-x64-natural-6-567.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 7 pid=578 served=50/50 gc(major=750,minor=251,intact=true,37138ms) jit(natural=NO,maglev=true,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":22,"promiseOk":true} exit={"exited":false,"hang":true,"ms":10222,"dump":"/spike/results/hang-x64-natural-7-578.txt"}  => FAIL
+child 8 pid=594 served=50/50 gc(major=750,minor=251,intact=true,34464ms) jit(natural=NO,maglev=true,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":21,"promiseOk":true} exit={"exited":false,"hang":true,"ms":10215,"dump":"/spike/results/hang-x64-natural-8-594.txt"}  => FAIL
+child 9 pid=610 served=50/50 gc(major=750,minor=251,intact=true,36260ms) jit(natural=NO,maglev=true,reopt=null,forced=false) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":21,"promiseOk":true} exit={"exited":false,"hang":true,"ms":10226,"dump":"/spike/results/hang-x64-natural-9-610.txt"}  => FAIL
+{"pass":0,"fail":10,"hangs":10,"distinctMathRandom":2,"distinctRandomBytes":6}

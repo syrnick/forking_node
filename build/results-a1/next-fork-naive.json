@@ -1,0 +1,246 @@
+{
+  "app": "next",
+  "mode": "fork-naive",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/build/node-v26.13.1/out/Release/node",
+  "ready": {
+    "event": "ready",
+    "mode": "fork-naive",
+    "port": 39228,
+    "bootMs": 284.79,
+    "loadMs": 232.12,
+    "workers": [
+      {
+        "pid": 94,
+        "forkCallMs": 8.22,
+        "forkToListeningMs": 34.3
+      },
+      {
+        "pid": 105,
+        "forkCallMs": 9.46,
+        "forkToListeningMs": 26.09
+      },
+      {
+        "pid": 116,
+        "forkCallMs": 8.9,
+        "forkToListeningMs": 16.64
+      },
+      {
+        "pid": 127,
+        "forkCallMs": 7.14,
+        "forkToListeningMs": 8.98
+      }
+    ],
+    "atMs": 296
+  },
+  "load": {
+    "concurrency": 32,
+    "seconds": 30,
+    "requests": 500267,
+    "ok": 491519,
+    "rps": 16383,
+    "latencyMs": {
+      "p50": 0.46,
+      "p90": 2.76,
+      "p99": 4.39,
+      "max": 1125.28
+    },
+    "errors": 2,
+    "errorSamples": [
+      {
+        "atMs": 19909,
+        "path": "/api/db/401",
+        "error": "request timeout"
+      },
+      {
+        "atMs": 19999,
+        "path": "/api/db/181",
+        "error": "request timeout"
+      }
+    ],
+    "invalid": 8748,
+    "invalidSamples": [
+      {
+        "path": "/api/db/1",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":641,\"name\":\"item-641\"}"
+      },
+      {
+        "path": "/api/db/641",
+        "status": 200,
+        "pid": "94",
+        "body": "{\"id\":661,\"name\":\"item-661\"}"
+      },
+      {
+        "path": "/api/db/661",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":801,\"name\":\"item-801\"}"
+      },
+      {
+        "path": "/api/db/801",
+        "status": 200,
+        "pid": "94",
+        "body": "{\"id\":841,\"name\":\"item-841\"}"
+      },
+      {
+        "path": "/api/db/841",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":901,\"name\":\"item-901\"}"
+      },
+      {
+        "path": "/api/db/901",
+        "status": 200,
+        "pid": "94",
+        "body": "{\"id\":21,\"name\":\"item-21\"}"
+      },
+      {
+        "path": "/api/db/21",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":881,\"name\":\"item-881\"}"
+      },
+      {
+        "path": "/api/db/881",
+        "status": 200,
+        "pid": "94",
+        "body": "{\"id\":941,\"name\":\"item-941\"}"
+      },
+      {
+        "path": "/api/db/941",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":701,\"name\":\"item-701\"}"
+      },
+      {
+        "path": "/api/db/701",
+        "status": 200,
+        "pid": "94",
+        "body": "{\"id\":741,\"name\":\"item-741\"}"
+      },
+      {
+        "path": "/api/db/741",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":781,\"name\":\"item-781\"}"
+      },
+      {
+        "path": "/api/db/781",
+        "status": 200,
+        "pid": "94",
+        "body": "{\"id\":901,\"name\":\"item-901\"}"
+      },
+      {
+        "path": "/api/db/901",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":101,\"name\":\"item-101\"}"
+      },
+      {
+        "path": "/api/db/101",
+        "status": 200,
+        "pid": "94",
+        "body": "{\"id\":381,\"name\":\"item-381\"}"
+      },
+      {
+        "path": "/api/db/381",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":281,\"name\":\"item-281\"}"
+      },
+      {
+        "path": "/api/db/281",
+        "status": 200,
+        "pid": "94",
+        "body": "{\"id\":321,\"name\":\"item-321\"}"
+      },
+      {
+        "path": "/api/db/321",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":821,\"name\":\"item-821\"}"
+      },
+      {
+        "path": "/api/db/821",
+        "status": 200,
+        "pid": "94",
+        "body": "{\"id\":41,\"name\":\"item-41\"}"
+      },
+      {
+        "path": "/api/db/41",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":381,\"name\":\"item-381\"}"
+      },
+      {
+        "path": "/api/db/381",
+        "status": 200,
+        "pid": "94",
+        "body": "{\"id\":501,\"name\":\"item-501\"}"
+      }
+    ],
+    "perWorker": {
+      "94": 56049,
+      "105": 66554,
+      "116": 166376,
+      "127": 211288
+    },
+    "collected": {
+      "/api/id/uuid": 8933,
+      "/api/id/uuidv7": 8933,
+      "/api/id/uuidv4": 8933,
+      "/api/id/nanoid": 8906
+    },
+    "duplicates": {
+      "/api/id/nanoid": 27
+    }
+  },
+  "killed": null,
+  "exit": {
+    "event": "exit",
+    "mode": "fork-naive",
+    "workers": [
+      {
+        "pid": 94,
+        "forkCallMs": 8.22,
+        "forkToListeningMs": 34.3,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 105,
+        "forkCallMs": 9.46,
+        "forkToListeningMs": 26.09,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 116,
+        "forkCallMs": 8.9,
+        "forkToListeningMs": 16.64,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 127,
+        "forkCallMs": 7.14,
+        "forkToListeningMs": 8.98,
+        "exitCode": 0,
+        "signal": null
+      }
+    ],
+    "idSamples": 4,
+    "idDuplicates": {
+      "nanoid": 15
+    },
+    "masterTimerFirings": 295,
+    "atMs": 30454
+  },
+  "serverExit": {
+    "code": 0,
+    "signal": null
+  }
+}

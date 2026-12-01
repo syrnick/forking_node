@@ -1,0 +1,19 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000ffffb3624234 in pthread_cond_signal () from /lib/aarch64-linux-gnu/libc.so.6
+  Id   Target Id                                         Frame 
+* 1    Thread 0xffffb3b0d020 (LWP 489) "node-MainThread" 0x0000ffffb3624234 in pthread_cond_signal () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 1 (Thread 0xffffb3b0d020 (LWP 489) "node-MainThread"):
+#0  0x0000ffffb3624234 in pthread_cond_signal () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000aaaaac7f812c in uv_cond_signal (cond=<optimized out>) at ../deps/uv/src/unix/thread.c:804
+#2  0x0000aaaaab713e14 in node::NodePlatform::PostTaskOnWorkerThreadImpl(v8::TaskPriority, std::unique_ptr<v8::Task, std::default_delete<v8::Task> >, v8::SourceLocation const&) ()
+#3  0x0000aaaaacd7d564 [PAC] in v8::platform::DefaultJobState::CallOnWorkerThread(v8::TaskPriority, std::unique_ptr<v8::Task, std::default_delete<v8::Task> >) ()
+#4  0x0000aaaaacd7d81c in v8::platform::DefaultJobState::NotifyConcurrencyIncrease() [clone .part.0] ()
+#5  0x0000aaaaaba911d0 in v8::internal::(anonymous namespace)::GetOrCompileOptimized(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::JSFunction>, v8::internal::ConcurrencyMode, v8::internal::CodeKind, v8::internal::BytecodeOffset, v8::internal::(anonymous namespace)::CompileResultBehavior) ()
+#6  0x0000aaaaaba92534 in v8::internal::Compiler::CompileOptimized(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::JSFunction>, v8::internal::ConcurrencyMode, v8::internal::CodeKind) ()
+#7  0x0000aaaaac0df964 in v8::internal::(anonymous namespace)::CompileOptimized(v8::internal::DirectHandle<v8::internal::JSFunction>, v8::internal::ConcurrencyMode, v8::internal::CodeKind, v8::internal::Isolate*) ()
+#8  0x0000aaaaac0e07ec in v8::internal::Runtime_StartMaglevOptimizeJob(int, unsigned long*, v8::internal::Isolate*) ()
+#9  0x0000aaaaac8c2c8c in Builtins_CEntry_Return1_ArgvOnStack_NoBuiltinExit ()
+Backtrace stopped: previous frame identical to this frame (corrupt stack?)
+[Inferior 1 (process 489) detached]

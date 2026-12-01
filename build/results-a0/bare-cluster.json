@@ -1,0 +1,95 @@
+{
+  "app": "bare",
+  "mode": "cluster",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/stock/node-v26.13.1-linux-arm64/bin/node",
+  "ready": {
+    "event": "ready",
+    "mode": "cluster",
+    "port": 22888,
+    "bootMs": 64.92,
+    "workers": [
+      {
+        "pid": 25,
+        "forkToListeningMs": 62.69
+      },
+      {
+        "pid": 26,
+        "forkToListeningMs": 49.76
+      },
+      {
+        "pid": 32,
+        "forkToListeningMs": 39.85
+      },
+      {
+        "pid": 38,
+        "forkToListeningMs": 28.86
+      }
+    ],
+    "atMs": 94
+  },
+  "load": {
+    "concurrency": 32,
+    "seconds": 30,
+    "requests": 1650048,
+    "ok": 1650048,
+    "rps": 54999,
+    "latencyMs": {
+      "p50": 0.54,
+      "p90": 0.66,
+      "p99": 1.14,
+      "max": 15.56
+    },
+    "errors": 0,
+    "errorSamples": [],
+    "invalid": 0,
+    "invalidSamples": [],
+    "perWorker": {
+      "25": 324165,
+      "26": 397115,
+      "32": 384925,
+      "38": 543843
+    },
+    "collected": {
+      "/id": 550016
+    },
+    "duplicates": {}
+  },
+  "killed": null,
+  "exit": {
+    "event": "exit",
+    "mode": "cluster",
+    "workers": [
+      {
+        "pid": 25,
+        "forkToListeningMs": 62.69,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 26,
+        "forkToListeningMs": 49.76,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 32,
+        "forkToListeningMs": 39.85,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 38,
+        "forkToListeningMs": 28.86,
+        "exitCode": 0,
+        "signal": null
+      }
+    ],
+    "atMs": 30582
+  },
+  "serverExit": {
+    "code": 0,
+    "signal": null
+  }
+}

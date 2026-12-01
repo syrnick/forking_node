@@ -1,0 +1,1124 @@
+TAP version 13
+1..140
+ok 1 parallel/test-fork-api
+  ---
+  duration_ms: 182.20500
+  ...
+ok 2 parallel/test-fork-api
+  ---
+  duration_ms: 190.36400
+  ...
+ok 3 parallel/test-fork-api
+  ---
+  duration_ms: 196.45600
+  ...
+ok 4 parallel/test-fork-api
+  ---
+  duration_ms: 196.16300
+  ...
+ok 5 parallel/test-fork-api
+  ---
+  duration_ms: 186.84500
+  ...
+ok 6 parallel/test-fork-api
+  ---
+  duration_ms: 187.72700
+  ...
+ok 7 parallel/test-fork-api
+  ---
+  duration_ms: 182.61900
+  ...
+ok 8 parallel/test-fork-api
+  ---
+  duration_ms: 183.26300
+  ...
+ok 9 parallel/test-fork-api
+  ---
+  duration_ms: 180.68000
+  ...
+ok 10 parallel/test-fork-api
+  ---
+  duration_ms: 182.57000
+  ...
+ok 11 parallel/test-fork-api
+  ---
+  duration_ms: 187.29500
+  ...
+ok 12 parallel/test-fork-api
+  ---
+  duration_ms: 190.10100
+  ...
+ok 13 parallel/test-fork-api
+  ---
+  duration_ms: 170.67700
+  ...
+ok 14 parallel/test-fork-api
+  ---
+  duration_ms: 174.54000
+  ...
+ok 15 parallel/test-fork-api
+  ---
+  duration_ms: 171.34300
+  ...
+ok 16 parallel/test-fork-api
+  ---
+  duration_ms: 176.54100
+  ...
+ok 17 parallel/test-fork-api
+  ---
+  duration_ms: 161.09100
+  ...
+ok 18 parallel/test-fork-api
+  ---
+  duration_ms: 167.48800
+  ...
+ok 19 parallel/test-fork-api
+  ---
+  duration_ms: 175.22600
+  ...
+ok 20 parallel/test-fork-api
+  ---
+  duration_ms: 172.55800
+  ...
+ok 21 parallel/test-fork-hooks
+  ---
+  duration_ms: 42.00400
+  ...
+ok 22 parallel/test-fork-hooks
+  ---
+  duration_ms: 43.55300
+  ...
+ok 23 parallel/test-fork-hooks
+  ---
+  duration_ms: 41.04600
+  ...
+ok 24 parallel/test-fork-hooks
+  ---
+  duration_ms: 40.96300
+  ...
+ok 25 parallel/test-fork-hooks
+  ---
+  duration_ms: 40.31100
+  ...
+ok 26 parallel/test-fork-hooks
+  ---
+  duration_ms: 38.30500
+  ...
+ok 27 parallel/test-fork-hooks
+  ---
+  duration_ms: 39.03300
+  ...
+ok 28 parallel/test-fork-hooks
+  ---
+  duration_ms: 39.93600
+  ...
+ok 29 parallel/test-fork-hooks
+  ---
+  duration_ms: 40.47300
+  ...
+ok 30 parallel/test-fork-hooks
+  ---
+  duration_ms: 39.36400
+  ...
+ok 31 parallel/test-fork-hooks
+  ---
+  duration_ms: 39.85700
+  ...
+ok 32 parallel/test-fork-hooks
+  ---
+  duration_ms: 40.37100
+  ...
+ok 33 parallel/test-fork-hooks
+  ---
+  duration_ms: 40.55600
+  ...
+ok 34 parallel/test-fork-hooks
+  ---
+  duration_ms: 39.74700
+  ...
+ok 35 parallel/test-fork-hooks
+  ---
+  duration_ms: 39.29400
+  ...
+ok 36 parallel/test-fork-hooks
+  ---
+  duration_ms: 39.70600
+  ...
+ok 37 parallel/test-fork-hooks
+  ---
+  duration_ms: 40.10800
+  ...
+ok 38 parallel/test-fork-hooks
+  ---
+  duration_ms: 41.98100
+  ...
+ok 39 parallel/test-fork-hooks
+  ---
+  duration_ms: 39.42900
+  ...
+ok 40 parallel/test-fork-hooks
+  ---
+  duration_ms: 40.84200
+  ...
+not ok 41 parallel/test-fork-module
+  ---
+  duration_ms: 70.35400
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1435]: --- stderr ---
+    
+    [process 1435]: --- stdout ---
+    true
+    
+    [process 1435]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 42 parallel/test-fork-module
+  ---
+  duration_ms: 70.43600
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1480]: --- stderr ---
+    
+    [process 1480]: --- stdout ---
+    true
+    
+    [process 1480]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 43 parallel/test-fork-module
+  ---
+  duration_ms: 69.28300
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1487]: --- stderr ---
+    
+    [process 1487]: --- stdout ---
+    true
+    
+    [process 1487]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 44 parallel/test-fork-module
+  ---
+  duration_ms: 72.00700
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1488]: --- stderr ---
+    
+    [process 1488]: --- stdout ---
+    true
+    
+    [process 1488]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 45 parallel/test-fork-module
+  ---
+  duration_ms: 71.41800
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1552]: --- stderr ---
+    
+    [process 1552]: --- stdout ---
+    true
+    
+    [process 1552]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 46 parallel/test-fork-module
+  ---
+  duration_ms: 74.26800
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1592]: --- stderr ---
+    
+    [process 1592]: --- stdout ---
+    true
+    
+    [process 1592]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 47 parallel/test-fork-module
+  ---
+  duration_ms: 69.50900
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1598]: --- stderr ---
+    
+    [process 1598]: --- stdout ---
+    true
+    
+    [process 1598]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 48 parallel/test-fork-module
+  ---
+  duration_ms: 67.96300
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1600]: --- stderr ---
+    
+    [process 1600]: --- stdout ---
+    true
+    
+    [process 1600]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 49 parallel/test-fork-module
+  ---
+  duration_ms: 70.84900
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1658]: --- stderr ---
+    
+    [process 1658]: --- stdout ---
+    true
+    
+    [process 1658]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 50 parallel/test-fork-module
+  ---
+  duration_ms: 69.68300
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1706]: --- stderr ---
+    
+    [process 1706]: --- stdout ---
+    true
+    
+    [process 1706]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 51 parallel/test-fork-module
+  ---
+  duration_ms: 71.56800
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1704]: --- stderr ---
+    
+    [process 1704]: --- stdout ---
+    true
+    
+    [process 1704]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 52 parallel/test-fork-module
+  ---
+  duration_ms: 71.34400
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1717]: --- stderr ---
+    
+    [process 1717]: --- stdout ---
+    true
+    
+    [process 1717]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 53 parallel/test-fork-module
+  ---
+  duration_ms: 71.28300
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1763]: --- stderr ---
+    
+    [process 1763]: --- stdout ---
+    true
+    
+    [process 1763]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 54 parallel/test-fork-module
+  ---
+  duration_ms: 71.14100
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1819]: --- stderr ---
+    
+    [process 1819]: --- stdout ---
+    true
+    
+    [process 1819]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 55 parallel/test-fork-module
+  ---
+  duration_ms: 71.10200
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1818]: --- stderr ---
+    
+    [process 1818]: --- stdout ---
+    true
+    
+    [process 1818]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 56 parallel/test-fork-module
+  ---
+  duration_ms: 73.29500
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1817]: --- stderr ---
+    
+    [process 1817]: --- stdout ---
+    true
+    
+    [process 1817]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 57 parallel/test-fork-module
+  ---
+  duration_ms: 72.24200
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1875]: --- stderr ---
+    
+    [process 1875]: --- stdout ---
+    true
+    
+    [process 1875]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 58 parallel/test-fork-module
+  ---
+  duration_ms: 69.82900
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1928]: --- stderr ---
+    
+    [process 1928]: --- stdout ---
+    true
+    
+    [process 1928]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 59 parallel/test-fork-module
+  ---
+  duration_ms: 72.91700
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1929]: --- stderr ---
+    
+    [process 1929]: --- stdout ---
+    true
+    
+    [process 1929]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 60 parallel/test-fork-module
+  ---
+  duration_ms: 69.91000
+  severity: fail
+  exitcode: 1
+  stack: |-
+    [process 1930]: --- stderr ---
+    
+    [process 1930]: --- stdout ---
+    true
+    
+    [process 1930]: status = 0, signal = null
+    /build/node-v26.13.1/test/common/child_process.js:112
+        throw error;
+        ^
+    
+    Error: - stdout did not match 'true'
+        at Object.<anonymous> (/build/node-v26.13.1/test/parallel/test-fork-module.js:28:3)
+        at Module._compile (node:internal/modules/cjs/loader:1968:14)
+        at Object..js (node:internal/modules/cjs/loader:2108:10)
+        at Module.load (node:internal/modules/cjs/loader:1690:32)
+        at Module._load (node:internal/modules/cjs/loader:1480:12)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      command: "/build/node-v26.13.1/out/Release/node --expose-internals --no-warnings -p require('internal/test/binding').internalBinding('fork').threads()\n" +
+        "                 .some((t) => t.endsWith(':SignalInspector'))"
+    }
+    
+    Node.js v26.13.1
+  ...
+ok 61 parallel/test-fork-random
+  ---
+  duration_ms: 472.13600
+  ...
+ok 62 parallel/test-fork-random
+  ---
+  duration_ms: 473.72800
+  ...
+ok 63 parallel/test-fork-random
+  ---
+  duration_ms: 477.52800
+  ...
+ok 64 parallel/test-fork-random
+  ---
+  duration_ms: 476.96200
+  ...
+ok 65 parallel/test-fork-random
+  ---
+  duration_ms: 472.82100
+  ...
+ok 66 parallel/test-fork-random
+  ---
+  duration_ms: 476.81200
+  ...
+ok 67 parallel/test-fork-random
+  ---
+  duration_ms: 475.22300
+  ...
+ok 68 parallel/test-fork-random
+  ---
+  duration_ms: 477.66700
+  ...
+ok 69 parallel/test-fork-random
+  ---
+  duration_ms: 470.21600
+  ...
+ok 70 parallel/test-fork-random
+  ---
+  duration_ms: 473.76400
+  ...
+ok 71 parallel/test-fork-random
+  ---
+  duration_ms: 470.71900
+  ...
+ok 72 parallel/test-fork-random
+  ---
+  duration_ms: 475.17800
+  ...
+ok 73 parallel/test-fork-random
+  ---
+  duration_ms: 471.45500
+  ...
+ok 74 parallel/test-fork-random
+  ---
+  duration_ms: 470.34000
+  ...
+ok 75 parallel/test-fork-random
+  ---
+  duration_ms: 475.50100
+  ...
+ok 76 parallel/test-fork-random
+  ---
+  duration_ms: 481.30500
+  ...
+ok 77 parallel/test-fork-random
+  ---
+  duration_ms: 474.26100
+  ...
+ok 78 parallel/test-fork-random
+  ---
+  duration_ms: 474.89200
+  ...
+ok 79 parallel/test-fork-random
+  ---
+  duration_ms: 476.36300
+  ...
+ok 80 parallel/test-fork-random
+  ---
+  duration_ms: 475.88200
+  ...
+ok 81 parallel/test-fork-refusals
+  ---
+  duration_ms: 219.67300
+  ...
+ok 82 parallel/test-fork-refusals
+  ---
+  duration_ms: 218.18300
+  ...
+ok 83 parallel/test-fork-refusals
+  ---
+  duration_ms: 217.26700
+  ...
+ok 84 parallel/test-fork-refusals
+  ---
+  duration_ms: 219.36500
+  ...
+ok 85 parallel/test-fork-refusals
+  ---
+  duration_ms: 221.28900
+  ...
+ok 86 parallel/test-fork-refusals
+  ---
+  duration_ms: 219.90800
+  ...
+ok 87 parallel/test-fork-refusals
+  ---
+  duration_ms: 218.47800
+  ...
+ok 88 parallel/test-fork-refusals
+  ---
+  duration_ms: 217.10700
+  ...
+ok 89 parallel/test-fork-refusals
+  ---
+  duration_ms: 218.77100
+  ...
+ok 90 parallel/test-fork-refusals
+  ---
+  duration_ms: 217.97600
+  ...
+ok 91 parallel/test-fork-refusals
+  ---
+  duration_ms: 219.62100
+  ...
+ok 92 parallel/test-fork-refusals
+  ---
+  duration_ms: 218.98200
+  ...
+ok 93 parallel/test-fork-refusals
+  ---
+  duration_ms: 220.56400
+  ...
+ok 94 parallel/test-fork-refusals
+  ---
+  duration_ms: 217.35200
+  ...
+ok 95 parallel/test-fork-refusals
+  ---
+  duration_ms: 219.44000
+  ...
+ok 96 parallel/test-fork-refusals
+  ---
+  duration_ms: 221.07700
+  ...
+ok 97 parallel/test-fork-refusals
+  ---
+  duration_ms: 218.78700
+  ...
+ok 98 parallel/test-fork-refusals
+  ---
+  duration_ms: 220.34200
+  ...
+ok 99 parallel/test-fork-refusals
+  ---
+  duration_ms: 216.60700
+  ...
+ok 100 parallel/test-fork-refusals
+  ---
+  duration_ms: 216.80200
+  ...
+ok 101 parallel/test-internal-fork
+  ---
+  duration_ms: 312.07000
+  ...
+ok 102 parallel/test-internal-fork
+  ---
+  duration_ms: 324.83100
+  ...
+ok 103 parallel/test-internal-fork
+  ---
+  duration_ms: 324.92200
+  ...
+ok 104 parallel/test-internal-fork
+  ---
+  duration_ms: 330.48100
+  ...
+ok 105 parallel/test-internal-fork
+  ---
+  duration_ms: 309.17500
+  ...
+ok 106 parallel/test-internal-fork
+  ---
+  duration_ms: 320.59900
+  ...
+ok 107 parallel/test-internal-fork
+  ---
+  duration_ms: 318.32100
+  ...
+ok 108 parallel/test-internal-fork
+  ---
+  duration_ms: 322.91900
+  ...
+ok 109 parallel/test-internal-fork
+  ---
+  duration_ms: 306.26900
+  ...
+ok 110 parallel/test-internal-fork
+  ---
+  duration_ms: 318.15200
+  ...
+ok 111 parallel/test-internal-fork
+  ---
+  duration_ms: 328.98500
+  ...
+ok 112 parallel/test-internal-fork
+  ---
+  duration_ms: 321.39000
+  ...
+ok 113 parallel/test-internal-fork
+  ---
+  duration_ms: 302.90500
+  ...
+ok 114 parallel/test-internal-fork
+  ---
+  duration_ms: 313.93000
+  ...
+ok 115 parallel/test-internal-fork
+  ---
+  duration_ms: 317.78500
+  ...
+ok 116 parallel/test-internal-fork
+  ---
+  duration_ms: 315.67400
+  ...
+ok 117 parallel/test-internal-fork
+  ---
+  duration_ms: 294.19500
+  ...
+ok 118 parallel/test-internal-fork
+  ---
+  duration_ms: 315.08600
+  ...
+ok 119 parallel/test-internal-fork
+  ---
+  duration_ms: 316.10900
+  ...
+ok 120 parallel/test-internal-fork
+  ---
+  duration_ms: 315.91200
+  ...
+ok 121 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1056.38500
+  ...
+ok 122 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1038.68200
+  ...
+ok 123 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1038.08000
+  ...
+ok 124 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1037.75400
+  ...
+ok 125 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1063.33100
+  ...
+ok 126 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1042.38000
+  ...
+ok 127 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1038.76200
+  ...
+ok 128 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1036.24500
+  ...
+ok 129 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1064.61700
+  ...
+ok 130 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1040.59300
+  ...
+ok 131 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1037.46500
+  ...
+ok 132 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1037.80400
+  ...
+ok 133 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1062.56100
+  ...
+ok 134 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1043.64000
+  ...
+ok 135 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1038.47000
+  ...
+ok 136 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1038.55100
+  ...
+ok 137 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1056.80300
+  ...
+ok 138 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1047.11000
+  ...
+ok 139 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1043.04700
+  ...
+ok 140 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 1040.76500
+  ...
+
+Failed tests:
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-fork-module.js

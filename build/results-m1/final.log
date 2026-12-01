@@ -1,0 +1,50 @@
+=== verify-heap GC runs
+== node v26.13.1 arm64 v8=14.6.202.34-node.40 uv=1.52.1
+== mappings marked VmFlags 'dc' (MADV_DONTFORK) in a node process (expect 0 on the patched build)
+0
+verify-heap flag accepted
+child 0 pid=61 served=50/50 exit={"exited":false,"hang":true,"ms":10175,"dump":"/spike/results/hang-arm64-hard-0-61.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 1 pid=83 served=50/50 exit={"exited":false,"hang":true,"ms":10117,"dump":"/spike/results/hang-arm64-hard-1-83.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 2 pid=105 served=50/50 exit={"exited":false,"hang":true,"ms":10119,"dump":"/spike/results/hang-arm64-hard-2-105.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 3 pid=127 served=50/50 exit={"exited":false,"hang":true,"ms":10122,"dump":"/spike/results/hang-arm64-hard-3-127.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 4 pid=149 served=50/50 exit={"exited":false,"hang":true,"ms":10118,"dump":"/spike/results/hang-arm64-hard-4-149.txt"} error=timeout after 120000ms on /selftest => FAIL
+{"pass":0,"fail":5,"hangs":5,"distinctMathRandom":1,"distinctRandomBytes":1}
+child 0 pid=183 served=50/50 exit={"exited":false,"hang":true,"ms":10129,"dump":"/spike/results/hang-arm64-process.exit-0-183.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 1 pid=205 served=50/50 exit={"exited":false,"hang":true,"ms":10128,"dump":"/spike/results/hang-arm64-process.exit-1-205.txt"} error=timeout after 120000ms on /selftest => FAIL
+child 2 pid=227 served=50/50 exit={"exited":false,"hang":true,"ms":10120,"dump":"/spike/results/hang-arm64-process.exit-2-227.txt"} error=timeout after 120000ms on /selftest => FAIL
+{"pass":0,"fail":3,"hangs":3,"distinctMathRandom":1,"distinctRandomBytes":1}
+test-internal-fork verify-heap ok 1
+test-internal-fork verify-heap ok 2
+test-internal-fork verify-heap ok 3
+=== libuv pristine
+#   shell: /bin/bash
+#   home directory: /home/ubuntu
+# uv_os_getpid: 2601
+# uv_os_getppid: 2598
+# uv_os_uname:
+#   sysname: Linux
+#   release: 6.12.76-linuxkit
+#   version: #1 SMP Thu May 28 18:54:18 UTC 2026
+#   machine: aarch64
+# uv_getrusage_thread:
+#   user: 0 sec 0 microsec
+#   system: 0 sec 292 microsec
+#   page faults: 0
+#   maximum resident set size: 4232
+summary: 507 ok, 0 not ok (of 507)
+=== libuv v1.52.1
+#   shell: /bin/bash
+#   home directory: /home/ubuntu
+# uv_os_getpid: 2611
+# uv_os_getppid: 2608
+# uv_os_uname:
+#   sysname: Linux
+#   release: 6.12.76-linuxkit
+#   version: #1 SMP Thu May 28 18:54:18 UTC 2026
+#   machine: aarch64
+# uv_getrusage_thread:
+#   user: 0 sec 0 microsec
+#   system: 0 sec 305 microsec
+#   page faults: 0
+#   maximum resident set size: 4232
+summary: 512 ok, 0 not ok (of 512)

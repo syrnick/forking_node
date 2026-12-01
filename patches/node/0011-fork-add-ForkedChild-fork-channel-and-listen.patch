@@ -1,0 +1,1001 @@
+From a2ecc9b0c614958f63f7085728559fb9910016c4 Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Fri, 20 Nov 2026 22:13:42 -0800
+Subject: [PATCH 11/15] fork: add ForkedChild, fork({ channel }) and listen()
+
+fork() now returns a ForkedChild in the parent (pid, kill(), ref(),
+unref(), exitCode, signalCode and an 'exit' event). A SIGCHLD watcher
+reaps node:fork's own pids with waitpid(pid), so child_process children
+are untouched; a live child keeps the event loop alive unless unref()'d.
+
+fork({ channel: true }) creates a socket pair before the fork and gives
+each process one end (child.channel, parentChannel). In a new child the
+inherited ForkedChild channels and parentChannel are destroyed, so a
+sibling sees EOF when the parent closes its end.
+
+listen() binds and listens on a TCP socket without accepting and returns
+the descriptor, for workers to serve with server.listen({ fd }).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ doc/api/fork.md                   | 128 +++++++++++++++++++-
+ doc/type-map.json                 |   1 +
+ lib/fork.js                       |  11 +-
+ lib/internal/fork.js              | 195 +++++++++++++++++++++++++++++-
+ src/node_fork.cc                  | 112 +++++++++++++++++
+ test/common/fork.js               |  20 ++-
+ test/parallel/test-fork-child.js  | 120 ++++++++++++++++++
+ test/parallel/test-fork-hooks.js  |  11 +-
+ test/parallel/test-fork-listen.js | 104 ++++++++++++++++
+ test/parallel/test-fork-module.js |   2 +-
+ 10 files changed, 683 insertions(+), 21 deletions(-)
+ create mode 100644 test/parallel/test-fork-child.js
+ create mode 100644 test/parallel/test-fork-listen.js
+
+diff --git a/doc/api/fork.md b/doc/api/fork.md
+index 400e2be6..d7580490 100644
+--- a/doc/api/fork.md
++++ b/doc/api/fork.md
+@@ -17,11 +17,11 @@ It is intended for a master process that preloads an application and forks
+ workers from it. Linux only.
+ 
+ ```cjs
+-const { fork, beforeFork, afterFork } = require('node:fork');
++const { fork, beforeFork, afterFork, listen } = require('node:fork');
+ ```
+ 
+ ```mjs
+-import { fork, beforeFork, afterFork } from 'node:fork';
++import { fork, beforeFork, afterFork, listen } from 'node:fork';
+ ```
+ 
+ This module is only available under the `node:` scheme, and only with
+@@ -45,6 +45,9 @@ The child gets:
+   siblings don't produce the same values. With `--random-seed`, children are
+   deterministic, as that flag asks.
+ * An updated `process.pid`.
++* None of the parent's [`ForkedChild`][] objects: the child closes its copies
++  of their channels, so a sibling still sees end-of-file when the parent
++  closes its end.
+ 
+ The child keeps the parent's `process.uptime()` and `performance.timeOrigin`.
+ 
+@@ -60,7 +63,11 @@ added: REPLACEME
+     memory the parent and child don't both carry. **Default:** `true`.
+   * `timeout` {integer} Milliseconds to wait for each step that waits on
+     another thread. **Default:** `1000`.
+-* Returns: {integer} The child's PID in the parent, `0` in the child.
++  * `channel` {boolean} Create a connected socket pair before forking: the
++    parent gets one end as [`child.channel`][], the child the other as
++    [`parentChannel`][]. **Default:** `false`.
++* Returns: {ForkedChild|integer} A [`ForkedChild`][] in the parent, `0` in the
++  child.
+ 
+ Runs the [`beforeFork`][] hooks, forks, and in the child runs the
+ [`afterFork`][] hooks before returning.
+@@ -82,6 +89,107 @@ run.
+ If an `afterFork` hook throws, `fork()` throws that error in the child. The
+ parent is not affected.
+ 
++## `listen(options)`
++
++<!-- YAML
++added: REPLACEME
++-->
++
++* `options` {Object}
++  * `port` {number} **Default:** none; `0` picks a free port.
++  * `host` {string} An IP address. **Default:** `'::'`, falling back to
++    `'0.0.0.0'` where IPv6 is unavailable. The IPv6 wildcard accepts IPv4
++    connections too.
++  * `backlog` {integer} **Default:** `511`.
++* Returns: {Object}
++  * `fd` {integer} The listening socket.
++  * `port` {integer} The bound port.
++
++Binds and listens on a TCP socket without accepting connections, for a parent
++that hands one socket to all its children. [`server.listen()`][] would start
++accepting in the parent at once. Each child serves the socket with
++`server.listen({ fd })`; connections that arrive before any child accepts
++wait in the kernel's backlog.
++
++```cjs
++const http = require('node:http');
++const { fork, listen } = require('node:fork');
++
++const { fd } = listen({ port: 8080 });
++for (let i = 0; i < 4; i++) {
++  if (fork() === 0) {
++    http.createServer((req, res) => res.end('ok')).listen({ fd });
++    break;
++  }
++}
++```
++
++## `parentChannel`
++
++<!-- YAML
++added: REPLACEME
++-->
++
++* {net.Socket|null}
++
++In a child forked with `{ channel: true }`, the socket connected to the
++parent's [`child.channel`][]. `null` otherwise. Like any socket it keeps the
++child's event loop alive until it is closed or `unref()`'d.
++
++## Class: `ForkedChild`
++
++<!-- YAML
++added: REPLACEME
++-->
++
++* Extends: {EventEmitter}
++
++Returned by [`fork()`][] in the parent. Node.js reaps the child when it exits
++(it waits for that process ID only, so [`child_process`][] children are not
++affected). Like a [`ChildProcess`][], a live `ForkedChild` keeps the parent's
++event loop alive unless it is `unref()`'d.
++
++### Event: `'exit'`
++
++* `code` {number|null} The exit code, or `null` if the child was killed by a
++  signal.
++* `signal` {string|null} The signal that killed the child, or `null`.
++
++Both are `null` if the child was reaped by someone else (for example with
++`SIGCHLD` set to be ignored) and its status was lost.
++
++### `child.pid`
++
++* {integer}
++
++### `child.channel`
++
++* {net.Socket|null}
++
++The parent's end of the socket pair when the child was forked with
++`{ channel: true }`; `null` otherwise.
++
++### `child.exitCode`
++
++* {integer|null}
++
++### `child.signalCode`
++
++* {string|null}
++
++### `child.kill([signal])`
++
++* `signal` {string|integer} **Default:** `'SIGTERM'`.
++* Returns: {boolean} `false` if the child has already exited and been reaped
++  (its process ID may have been reused), `true` otherwise.
++
++### `child.ref()` and `child.unref()`
++
++* Returns: {ForkedChild}
++
++`unref()` lets the parent's event loop exit while the child is alive;
++`ref()` undoes it.
++
+ ## `beforeFork(fn)`
+ 
+ <!-- YAML
+@@ -105,6 +213,11 @@ added: REPLACEME
+ Registers `fn` to run in the child after every fork, in registration order,
+ before `fork()` returns `0`.
+ 
++Hooks can't keep a connection the parent still needs. A child that inherits
++one must not write to it or shut it down: [`socket.end()`][] sends a TCP FIN
++that closes the parent's connection too, while [`socket.destroy()`][] only
++closes the child's copy.
++
+ ```cjs
+ const { fork, beforeFork, afterFork } = require('node:fork');
+ 
+@@ -120,6 +233,15 @@ for (let i = 0; i < 4; i++) {
+ ```
+ 
+ [`--experimental-fork`]: cli.md#--experimental-fork
++[`ChildProcess`]: child_process.md#class-childprocess
++[`ForkedChild`]: #class-forkedchild
+ [`Worker`]: worker_threads.md#class-worker
+ [`afterFork`]: #afterforkfn
+ [`beforeFork`]: #beforeforkfn
++[`child.channel`]: #childchannel
++[`child_process`]: child_process.md
++[`fork()`]: #forkoptions
++[`parentChannel`]: #parentchannel
++[`server.listen()`]: net.md#serverlisten
++[`socket.destroy()`]: net.md#socketdestroyerror
++[`socket.end()`]: net.md#socketenddata-encoding-callback
+diff --git a/doc/type-map.json b/doc/type-map.json
+index c603e059..90200696 100644
+--- a/doc/type-map.json
++++ b/doc/type-map.json
+@@ -60,6 +60,7 @@
+   "EventTarget": "events.html#class-eventtarget",
+   "File": "buffer.html#class-file",
+   "FileHandle": "fs.html#class-filehandle",
++  "ForkedChild": "fork.html#class-forkedchild",
+   "Handle": "net.html#serverlistenhandle-backlog-callback",
+   "Hash": "crypto.html#class-hash",
+   "Histogram": "perf_hooks.html#class-histogram",
+diff --git a/lib/fork.js b/lib/fork.js
+index 25a7dc44..e88ceca2 100644
+--- a/lib/fork.js
++++ b/lib/fork.js
+@@ -1,12 +1,15 @@
+ 'use strict';
+ 
+ const { emitExperimentalWarning } = require('internal/util');
+-const { fork, beforeFork, afterFork } = require('internal/fork');
++const forkImpl = require('internal/fork');
+ 
+ emitExperimentalWarning('node:fork');
+ 
+ module.exports = {
+-  fork,
+-  beforeFork,
+-  afterFork,
++  fork: forkImpl.fork,
++  beforeFork: forkImpl.beforeFork,
++  afterFork: forkImpl.afterFork,
++  listen: forkImpl.listen,
++  ForkedChild: forkImpl.ForkedChild,
++  get parentChannel() { return forkImpl.parentChannel; },
+ };
+diff --git a/lib/internal/fork.js b/lib/internal/fork.js
+index ddf3150a..801b797f 100644
+--- a/lib/internal/fork.js
++++ b/lib/internal/fork.js
+@@ -6,21 +6,30 @@ const {
+   ArrayPrototypePush,
+   ArrayPrototypeSlice,
+   Float64Array,
++  ObjectEntries,
++  SafeMap,
++  Symbol,
+ } = primordials;
+ 
+ const binding = internalBinding('fork');
+ const { hasOpenSSL } = internalBinding('config');
++const { signals } = internalBinding('constants').os;
+ const {
+   ERR_INVALID_STATE,
+ } = require('internal/errors').codes;
+-const { UVException } = require('internal/errors');
++const { ErrnoException, UVException } = require('internal/errors');
+ const {
+   validateBoolean,
+   validateFunction,
++  validateInt32,
+   validateObject,
++  validatePort,
++  validateString,
+   validateUint32,
+ } = require('internal/validators');
+ const { kEmptyObject } = require('internal/util');
++const EventEmitter = require('events');
++const { closeSync } = require('fs');
+ 
+ // Reasons reported by the binding in stats[kReason] (src/node_fork.cc).
+ const reasons = [
+@@ -43,6 +52,152 @@ const kReason = binding.kStatsLength - 1;
+ //  checks, fork(), restart, reason]. Diagnostics for tests and benchmarks.
+ const lastStats = new Float64Array(binding.kStatsLength);
+ 
++const signalNames = new SafeMap();
++for (const { 0: name, 1: num } of ObjectEntries(signals)) {
++  if (!signalNames.has(num)) signalNames.set(num, name);
++}
++
++// ---- children of this process ----
++
++const kRefed = Symbol('kRefed');
++const kExited = Symbol('kExited');
++
++// Live children created by fork(), by pid. A SIGCHLD watcher reaps them
++// with waitpid(pid) (never waitpid(-1)), so child_process is unaffected.
++// Like child_process, a live child keeps the event loop alive unless it is
++// unref()'d.
++const children = new SafeMap();
++let refedChildren = 0;
++let sigchld = null;
++
++function updateWatcherRef() {
++  if (sigchld === null) return;
++  if (refedChildren > 0) sigchld.ref();
++  else sigchld.unref();
++}
++
++function reapChildren() {
++  for (const child of children.values()) {
++    const r = binding.reap(child.pid);
++    if (r === undefined) continue;
++    children.delete(child.pid);
++    if (child[kRefed]) refedChildren--;
++    child[kExited] = true;
++    if (typeof r === 'number') {
++      // UV_ECHILD: reaped by someone else (waitpid(-1) in an addon, or
++      // SIGCHLD set to SIG_IGN). The status is lost.
++      child.emit('exit', null, null);
++      continue;
++    }
++    child.exitCode = r[1] === 0 ? r[0] : null;
++    child.signalCode = r[1] === 0 ? null : (signalNames.get(r[1]) ?? null);
++    child.emit('exit', child.exitCode, child.signalCode);
++  }
++  updateWatcherRef();
++}
++
++function startWatcher() {
++  if (sigchld !== null) return;
++  const { Signal } = internalBinding('signal_wrap');
++  const wrap = new Signal();
++  wrap.unref();
++  wrap.onsignal = reapChildren;
++  const err = wrap.start(signals.SIGCHLD);
++  if (err) {
++    wrap.close();
++    throw new ErrnoException(err, 'uv_signal_start');
++  }
++  sigchld = wrap;
++}
++
++class ForkedChild extends EventEmitter {
++  constructor(pid, channel) {
++    super();
++    this.pid = pid;
++    // A net.Socket connected to the child's parentChannel, when the fork
++    // was made with { channel: true }; otherwise null.
++    this.channel = channel;
++    this.exitCode = null;
++    this.signalCode = null;
++    this[kRefed] = true;
++    this[kExited] = false;
++  }
++
++  // Sends a signal unless the child has already been reaped (its pid may
++  // have been reused). Returns whether a signal was sent.
++  kill(signal = 'SIGTERM') {
++    if (this[kExited]) return false;
++    process.kill(this.pid, signal);
++    return true;
++  }
++
++  ref() {
++    if (!this[kRefed] && !this[kExited]) {
++      this[kRefed] = true;
++      refedChildren++;
++      updateWatcherRef();
++    }
++    return this;
++  }
++
++  unref() {
++    if (this[kRefed] && !this[kExited]) {
++      this[kRefed] = false;
++      refedChildren--;
++      updateWatcherRef();
++    }
++    return this;
++  }
++}
++
++// In the child: the parent's children aren't ours, and their channel ends
++// must go, or a sibling would never see EOF when the parent closes its
++// end. destroy() closes this process's descriptor only; the parent's copy
++// is untouched.
++let parentChannel = null;
++function dropInheritedChildren() {
++  for (const child of children.values()) {
++    child[kExited] = true;
++    child.channel?.destroy();
++  }
++  children.clear();
++  refedChildren = 0;
++  if (sigchld !== null) {
++    sigchld.close();
++    sigchld = null;
++  }
++  // A grandchild doesn't own its parent's channel to the grandparent.
++  parentChannel?.destroy();
++  parentChannel = null;
++}
++
++function wrapChannelFd(fd) {
++  const { Socket } = require('net');
++  return new Socket({ fd, readable: true, writable: true });
++}
++
++// ---- listening socket for workers ----
++
++// Binds and listens without accepting, and returns the descriptor for
++// workers to pass to server.listen({ fd }) after the fork.
++function listen(options) {
++  validateObject(options, 'options');
++  const { port, host, backlog = 511 } = options;
++  validatePort(port, 'options.port');
++  if (host !== undefined) validateString(host, 'options.host');
++  validateInt32(backlog, 'options.backlog', 0);
++  let r = binding.listenTcp(host ?? '::', +port, backlog);
++  // Like net.Server: the default IPv6 wildcard falls back to IPv4 where
++  // IPv6 is unavailable.
++  if (typeof r === 'number' && host === undefined) {
++    r = binding.listenTcp('0.0.0.0', +port, backlog);
++  }
++  if (typeof r === 'number') {
++    throw new UVException({ errno: r, syscall: 'listen', path: undefined });
++  }
++  return { fd: r[0], port: r[1] };
++}
++
+ const beforeForkHooks = [];
+ const afterForkHooks = [];
+ let forking = false;
+@@ -63,13 +218,15 @@ function resetChildState() {
+   if (hasOpenSSL) {
+     require('internal/crypto/random').resetRandomCaches();
+   }
++  dropInheritedChildren();
+ }
+ 
+ function fork(options = kEmptyObject) {
+   validateObject(options, 'options');
+-  const { gc = true, timeout = 1000 } = options;
++  const { gc = true, timeout = 1000, channel = false } = options;
+   validateBoolean(gc, 'options.gc');
+   validateUint32(timeout, 'options.timeout');
++  validateBoolean(channel, 'options.channel');
+   if (forking) {
+     throw new ERR_INVALID_STATE('fork() cannot be called from a fork hook');
+   }
+@@ -80,8 +237,22 @@ function fork(options = kEmptyObject) {
+     const before = ArrayPrototypeSlice(beforeForkHooks);
+     for (let i = 0; i < before.length; i++) before[i]();
+ 
++    // Started before the first fork so no SIGCHLD can be missed.
++    startWatcher();
++    let fds = null;
++    if (channel) {
++      fds = binding.socketpair();
++      if (typeof fds === 'number') {
++        throw new UVException({ errno: fds, syscall: 'socketpair' });
++      }
++    }
++
+     const pid = binding.fork(timeout, gc, lastStats);
+     if (pid < 0) {
++      if (fds !== null) {
++        closeSync(fds[0]);
++        closeSync(fds[1]);
++      }
+       throw new UVException({
+         errno: pid,
+         syscall: 'fork',
+@@ -90,10 +261,24 @@ function fork(options = kEmptyObject) {
+     }
+     if (pid === 0) {
+       resetChildState();
++      if (fds !== null) {
++        closeSync(fds[0]);
++        parentChannel = wrapChannelFd(fds[1]);
++      }
+       const after = ArrayPrototypeSlice(afterForkHooks);
+       for (let i = 0; i < after.length; i++) after[i]();
++      return 0;
++    }
++    let parentEnd = null;
++    if (fds !== null) {
++      closeSync(fds[1]);
++      parentEnd = wrapChannelFd(fds[0]);
+     }
+-    return pid;
++    const child = new ForkedChild(pid, parentEnd);
++    children.set(pid, child);
++    refedChildren++;
++    updateWatcherRef();
++    return child;
+   } finally {
+     forking = false;
+   }
+@@ -103,5 +288,9 @@ module.exports = {
+   fork,
+   beforeFork,
+   afterFork,
++  listen,
++  ForkedChild,
+   lastStats,
++  // The child's end of fork({ channel: true }); null otherwise.
++  get parentChannel() { return parentChannel; },
+ };
+diff --git a/src/node_fork.cc b/src/node_fork.cc
+index 282b639f..44e38632 100644
+--- a/src/node_fork.cc
++++ b/src/node_fork.cc
+@@ -31,7 +31,10 @@
+ 
+ #if defined(__linux__)
+ #include <dirent.h>
++#include <netinet/in.h>
++#include <sys/socket.h>
+ #include <sys/types.h>
++#include <sys/wait.h>
+ #include <unistd.h>
+ #endif
+ 
+@@ -45,6 +48,7 @@ using v8::Array;
+ using v8::Context;
+ using v8::Float64Array;
+ using v8::FunctionCallbackInfo;
++using v8::Int32;
+ using v8::Integer;
+ using v8::Isolate;
+ using v8::Local;
+@@ -185,6 +189,108 @@ static void Threads(const FunctionCallbackInfo<Value>& args) {
+ #endif
+ }
+ 
++// socketpair() -> [fd, fd], or a negative libuv error code. A connected
++// AF_UNIX stream pair for fork({ channel: true }); created before the fork,
++// each process then keeps one end.
++static void SocketPair(const FunctionCallbackInfo<Value>& args) {
++  Isolate* isolate = args.GetIsolate();
++#if defined(__linux__)
++  int fds[2];
++  if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, fds) != 0) {
++    return args.GetReturnValue().Set(-errno);
++  }
++  Local<Value> out[] = {Integer::New(isolate, fds[0]),
++                        Integer::New(isolate, fds[1])};
++  args.GetReturnValue().Set(Array::New(isolate, out, 2));
++#else
++  args.GetReturnValue().Set(UV_ENOTSUP);
++#endif
++}
++
++// listenTcp(host, port, backlog) -> [fd, boundPort], or a negative libuv
++// error code. Binds and listens without accepting: net.Server.listen()
++// starts accepting at once, so a master that only hands the socket to its
++// workers needs the raw descriptor. Workers call server.listen({ fd }).
++static void ListenTcp(const FunctionCallbackInfo<Value>& args) {
++  Isolate* isolate = args.GetIsolate();
++#if defined(__linux__)
++  CHECK(args[0]->IsString());
++  CHECK(args[1]->IsInt32());
++  CHECK(args[2]->IsInt32());
++  Utf8Value host(isolate, args[0]);
++  const int port = args[1].As<Int32>()->Value();
++  const int backlog = args[2].As<Int32>()->Value();
++  sockaddr_storage addr{};
++  socklen_t len;
++  if (uv_ip6_addr(*host, port, reinterpret_cast<sockaddr_in6*>(&addr)) == 0) {
++    len = sizeof(sockaddr_in6);
++  } else if (uv_ip4_addr(*host, port, reinterpret_cast<sockaddr_in*>(&addr)) ==
++             0) {
++    len = sizeof(sockaddr_in);
++  } else {
++    return args.GetReturnValue().Set(UV_EINVAL);
++  }
++  const int fd = socket(addr.ss_family, SOCK_STREAM | SOCK_CLOEXEC, 0);
++  if (fd < 0) return args.GetReturnValue().Set(-errno);
++  auto fail = [&]() {
++    const int err = -errno;
++    close(fd);
++    args.GetReturnValue().Set(err);
++  };
++  const int on = 1, off = 0;
++  if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) != 0) {
++    return fail();
++  }
++  // Like net.Server: an IPv6 wildcard also accepts IPv4.
++  if (addr.ss_family == AF_INET6 &&
++      setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &off, sizeof(off)) != 0) {
++    return fail();
++  }
++  if (bind(fd, reinterpret_cast<sockaddr*>(&addr), len) != 0) return fail();
++  if (listen(fd, backlog) != 0) return fail();
++  sockaddr_storage bound{};
++  socklen_t bound_len = sizeof(bound);
++  if (getsockname(fd, reinterpret_cast<sockaddr*>(&bound), &bound_len) != 0) {
++    return fail();
++  }
++  const int bound_port =
++      bound.ss_family == AF_INET6
++          ? ntohs(reinterpret_cast<sockaddr_in6*>(&bound)->sin6_port)
++          : ntohs(reinterpret_cast<sockaddr_in*>(&bound)->sin_port);
++  Local<Value> out[] = {Integer::New(isolate, fd),
++                        Integer::New(isolate, bound_port)};
++  args.GetReturnValue().Set(Array::New(isolate, out, 2));
++#else
++  args.GetReturnValue().Set(UV_ENOTSUP);
++#endif
++}
++
++// reap(pid) -> undefined while the child runs, [exitCode, termSignal] once
++// it has exited (exitCode -1 when killed by a signal, termSignal 0 when it
++// exited normally), or a negative libuv error code (UV_ECHILD: someone
++// else reaped it). Called for pids node:fork created only, so children of
++// child_process are never touched.
++static void Reap(const FunctionCallbackInfo<Value>& args) {
++  Isolate* isolate = args.GetIsolate();
++#if defined(__linux__)
++  CHECK(args[0]->IsInt32());
++  const pid_t pid = args[0].As<Int32>()->Value();
++  int status;
++  pid_t r;
++  do {
++    r = waitpid(pid, &status, WNOHANG);
++  } while (r < 0 && errno == EINTR);
++  if (r == 0) return;
++  if (r < 0) return args.GetReturnValue().Set(-errno);
++  const int code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
++  const int sig = WIFSIGNALED(status) ? WTERMSIG(status) : 0;
++  Local<Value> out[] = {Integer::New(isolate, code), Integer::New(isolate, sig)};
++  args.GetReturnValue().Set(Array::New(isolate, out, 2));
++#else
++  args.GetReturnValue().Set(UV_ENOTSUP);
++#endif
++}
++
+ // fork(timeoutMs, gc, stats?) -> pid in the parent, 0 in the child, or a
+ // negative libuv error code (and no fork). The cause of a refusal is
+ // written to stats[kReason] when stats is given.
+@@ -309,6 +415,9 @@ static void Initialize(Local<Object> target,
+   Isolate* isolate = Isolate::GetCurrent();
+   SetMethod(context, target, "fork", Fork);
+   SetMethod(context, target, "threads", Threads);
++  SetMethod(context, target, "socketpair", SocketPair);
++  SetMethod(context, target, "listenTcp", ListenTcp);
++  SetMethod(context, target, "reap", Reap);
+   target
+       ->Set(context,
+             FIXED_ONE_BYTE_STRING(isolate, "kStatsLength"),
+@@ -319,6 +428,9 @@ static void Initialize(Local<Object> target,
+ static void RegisterExternalReferences(ExternalReferenceRegistry* registry) {
+   registry->Register(Fork);
+   registry->Register(Threads);
++  registry->Register(SocketPair);
++  registry->Register(ListenTcp);
++  registry->Register(Reap);
+ }
+ 
+ }  // namespace fork
+diff --git a/test/common/fork.js b/test/common/fork.js
+index b5082878..791f0e0d 100644
+--- a/test/common/fork.js
++++ b/test/common/fork.js
+@@ -2,6 +2,7 @@
+ // Helpers for node:fork tests (Linux only).
+ 
+ const fs = require('fs');
++const { once } = require('events');
+ const path = require('path');
+ const tmpdir = require('./tmpdir');
+ 
+@@ -41,14 +42,15 @@ function childPids() {
+ 
+ let seq = 0;
+ 
+-// Calls forkFn() (returns a PID in the parent, 0 in the child). The child
+-// runs childFn, reports its result through a file, and exits without
++// Calls forkFn(), which returns 0 in the child and, in the parent, either
++// a node:fork ForkedChild or a PID (internalBinding('fork').fork()). The
++// child runs childFn, reports its result through a file, and exits without
+ // running the parent's exit checks. The parent gets
+ // { pid, code, result, error }. tmpdir must have been refreshed.
+ async function forkAndCollect(forkFn, childFn) {
+   const file = path.join(tmpdir.path, `fork-${process.pid}-${seq++}.json`);
+-  const pid = forkFn();
+-  if (pid === 0) {
++  const ret = forkFn();
++  if (ret === 0) {
+     let out;
+     try {
+       out = { result: await childFn() };
+@@ -61,7 +63,15 @@ async function forkAndCollect(forkFn, childFn) {
+     process.removeAllListeners('exit');
+     process.exit(0);
+   }
+-  const code = await childExitCode(pid);
++  let pid, code;
++  if (typeof ret === 'number') {
++    pid = ret;
++    code = await childExitCode(pid);
++  } else {
++    // node:fork reaps its own children: wait for 'exit'.
++    pid = ret.pid;
++    [code] = await once(ret, 'exit');
++  }
+   const out = JSON.parse(fs.readFileSync(file, 'utf8'));
+   return { pid, code, ...out };
+ }
+diff --git a/test/parallel/test-fork-child.js b/test/parallel/test-fork-child.js
+new file mode 100644
+index 00000000..4aa59e59
+--- /dev/null
++++ b/test/parallel/test-fork-child.js
+@@ -0,0 +1,120 @@
++// Flags: --experimental-fork --no-warnings
++'use strict';
++// fork() returns a ForkedChild in the parent: exit and signal reporting,
++// kill(), ref()/unref(), the { channel: true } socket pair, and coexistence
++// with child_process.
++const common = require('../common');
++if (!common.isLinux) common.skip('fork support is Linux-only');
++
++const assert = require('assert');
++const { once } = require('events');
++const { spawn } = require('child_process');
++const { fork, ForkedChild, parentChannel } = require('node:fork');
++const { childPids } = require('../common/fork');
++
++// Exits the child without running the parent's mustCall() exit checks.
++function childExit(code) {
++  process.removeAllListeners('exit');
++  process.exit(code);
++}
++
++(async () => {
++  assert.strictEqual(parentChannel, null);
++
++  // Exit code.
++  {
++    const child = fork();
++    if (child === 0) childExit(7);
++    assert(child instanceof ForkedChild);
++    assert(child.pid > 0);
++    assert.strictEqual(child.channel, null);
++    assert.deepStrictEqual(await once(child, 'exit'), [7, null]);
++    assert.strictEqual(child.exitCode, 7);
++    assert.strictEqual(child.signalCode, null);
++    // Reaped: no zombie left behind, and kill() no longer signals.
++    assert(!childPids()?.includes(child.pid));
++    assert.strictEqual(child.kill(), false);
++  }
++
++  // kill() and the terminating signal.
++  {
++    const child = fork();
++    if (child === 0) {
++      setInterval(() => {}, 1000);
++      return;
++    }
++    assert.strictEqual(child.kill('SIGKILL'), true);
++    assert.deepStrictEqual(await once(child, 'exit'), [null, 'SIGKILL']);
++    assert.strictEqual(child.exitCode, null);
++    assert.strictEqual(child.signalCode, 'SIGKILL');
++  }
++
++  // A child that exits immediately, before the parent's loop runs again,
++  // is still reported.
++  {
++    const kids = [];
++    for (let i = 0; i < 5; i++) {
++      const child = fork({ gc: false });
++      if (child === 0) childExit(i);
++      kids.push(child);
++    }
++    const codes = await Promise.all(kids.map(async (c) => (await once(c, 'exit'))[0]));
++    assert.deepStrictEqual(codes, [0, 1, 2, 3, 4]);
++  }
++
++  // The channel: a connected socket pair, one end in each process.
++  {
++    const child = fork({ channel: true });
++    if (child === 0) {
++      const { parentChannel } = require('node:fork');
++      parentChannel.setEncoding('utf8');
++      parentChannel.once('data', (msg) => {
++        parentChannel.end(`pong ${msg} from ${process.pid}`, () => childExit(0));
++      });
++      return;
++    }
++    child.channel.setEncoding('utf8');
++    child.channel.write('ping');
++    let reply = '';
++    for await (const chunk of child.channel) reply += chunk;
++    assert.strictEqual(reply, `pong ping from ${child.pid}`);
++    assert.deepStrictEqual(await once(child, 'exit'), [0, null]);
++  }
++
++  // A child doesn't hold its siblings' channels: the first child sees EOF
++  // as soon as the parent closes its end, although a second child was
++  // forked while the first channel was open.
++  {
++    const first = fork({ channel: true });
++    if (first === 0) {
++      const { parentChannel } = require('node:fork');
++      parentChannel.resume();
++      parentChannel.on('end', () => childExit(0));
++      return;
++    }
++    const second = fork({ channel: true });
++    if (second === 0) {
++      const { parentChannel } = require('node:fork');
++      parentChannel.resume();
++      parentChannel.on('end', () => childExit(0));
++      return;
++    }
++    first.channel.end();
++    assert.deepStrictEqual(await once(first, 'exit'), [0, null]);
++    second.channel.end();
++    assert.deepStrictEqual(await once(second, 'exit'), [0, null]);
++  }
++
++  // child_process children are untouched by node:fork's reaping, and
++  // node:fork children by child_process's.
++  {
++    const cp = spawn(process.execPath, ['-e', 'setTimeout(() => process.exit(3), 100)']);
++    const child = fork();
++    if (child === 0) setTimeout(() => childExit(4), 200);
++    else {
++      const [[cpCode], [forkCode]] = await Promise.all([once(cp, 'exit'), once(child, 'exit')]);
++      assert.strictEqual(cpCode, 3);
++      assert.strictEqual(forkCode, 4);
++    }
++  }
++})().then(common.mustCall());
+diff --git a/test/parallel/test-fork-hooks.js b/test/parallel/test-fork-hooks.js
+index a38ee731..9b4440b5 100644
+--- a/test/parallel/test-fork-hooks.js
++++ b/test/parallel/test-fork-hooks.js
+@@ -5,8 +5,9 @@ const common = require('../common');
+ if (!common.isLinux) common.skip('node:fork is Linux-only');
+ 
+ const assert = require('assert');
++const { once } = require('events');
+ const tmpdir = require('../common/tmpdir');
+-const { childExitCode, childPids, forkAndCollect } = require('../common/fork');
++const { childPids, forkAndCollect } = require('../common/fork');
+ const { fork, beforeFork, afterFork } = require('node:fork');
+ const { internalBinding } = require('internal/test/binding');
+ const { threads } = internalBinding('fork');
+@@ -69,15 +70,15 @@ afterFork(() => {
+ 
+   // A throwing afterFork hook: fork() throws in the child only.
+   failAfter = new Error('child setup failed');
+-  let pid;
++  let child;
+   try {
+-    pid = fork();
++    child = fork();
+   } catch (e) {
+     // Only the child gets here.
+     process.removeAllListeners('exit');
+     process.exit(e === failAfter ? 42 : 1);
+   }
+   failAfter = null;
+-  assert(pid > 0);
+-  assert.strictEqual(await childExitCode(pid), 42);
++  assert(child.pid > 0);
++  assert.deepStrictEqual(await once(child, 'exit'), [42, null]);
+ })().then(common.mustCall());
+diff --git a/test/parallel/test-fork-listen.js b/test/parallel/test-fork-listen.js
+new file mode 100644
+index 00000000..57fc9777
+--- /dev/null
++++ b/test/parallel/test-fork-listen.js
+@@ -0,0 +1,104 @@
++// Flags: --experimental-fork --no-warnings
++'use strict';
++// listen() binds a socket without accepting; children serve it with
++// server.listen({ fd }). A ref'd child keeps the parent alive, an unref'd
++// one doesn't.
++const common = require('../common');
++if (!common.isLinux) common.skip('fork support is Linux-only');
++
++const assert = require('assert');
++const http = require('http');
++const net = require('net');
++const { once } = require('events');
++const { fork, listen } = require('node:fork');
++const { spawnSyncAndAssert } = require('../common/child_process');
++
++assert.throws(() => listen(), { code: 'ERR_INVALID_ARG_TYPE' });
++assert.throws(() => listen({ port: -1 }), { code: 'ERR_SOCKET_BAD_PORT' });
++assert.throws(() => listen({ port: 0, host: 'not an address' }), { code: 'EINVAL' });
++
++function get(port, path = '/') {
++  return new Promise((resolve, reject) => {
++    http.get({ host: '127.0.0.1', port, path, agent: false }, (res) => {
++      let body = '';
++      res.setEncoding('utf8');
++      res.on('data', (c) => (body += c));
++      res.on('end', () => resolve(body));
++    }).on('error', reject);
++  });
++}
++
++(async () => {
++  const { fd, port } = listen({ port: 0, host: '127.0.0.1' });
++  assert(Number.isInteger(fd) && fd > 2);
++  assert(port > 0);
++
++  // Bound and listening, but nobody accepts yet: the connection completes
++  // (the kernel's backlog) and waits.
++  const early = net.connect(port, '127.0.0.1');
++  await once(early, 'connect');
++
++  const kids = [];
++  for (let i = 0; i < 2; i++) {
++    const child = fork({ gc: false });
++    if (child === 0) {
++      // The parent's client socket is inherited as an active handle: left
++      // alone, this child's loop would read the parent's response off the
++      // shared descriptor. destroy() closes this process's copy only.
++      early.destroy();
++      http.createServer((req, res) => {
++        if (req.url === '/exit') {
++          res.end('bye', () => {
++            process.removeAllListeners('exit');
++            process.exit(0);
++          });
++        } else {
++          res.end(String(process.pid));
++        }
++      }).listen({ fd });
++      return;
++    }
++    kids.push(child);
++  }
++  const pids = new Set(kids.map((c) => String(c.pid)));
++
++  // The early connection is served by a child once one accepts.
++  // No half-close: the server answers, then closes (Connection: close).
++  early.write('GET / HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n');
++  let raw = '';
++  for await (const chunk of early) raw += chunk;
++  assert(pids.has(raw.split('\r\n\r\n')[1]), raw);
++
++  for (let i = 0; i < 10; i++) assert(pids.has(await get(port)));
++
++  // Stop the children: each /exit lands on whichever child accepts it.
++  const exited = kids.map((c) => once(c, 'exit'));
++  const stopped = new Set();
++  while (stopped.size < kids.length) {
++    try {
++      const body = await get(port, '/exit');
++      if (body === 'bye') stopped.add(stopped.size);
++    } catch {
++      // A child that just exited may have taken the connection with it.
++    }
++  }
++  for (const [code] of await Promise.all(exited)) assert.strictEqual(code, 0);
++})().then(common.mustCall());
++
++// A live child keeps the parent's event loop alive until it exits; an
++// unref()'d one doesn't.
++const script = (unref) => `
++  const { fork } = require('node:fork');
++  const child = fork({ gc: false });
++  if (child === 0) { setTimeout(() => {}, 300); }
++  else {
++    ${unref ? 'child.unref();' : ''}
++    const t = Date.now();
++    process.on('exit', () => console.log(Date.now() - t >= 250 ? 'waited' : 'did not wait'));
++  }
++`;
++for (const [unref, expected] of [[false, 'waited'], [true, 'did not wait']]) {
++  spawnSyncAndAssert(process.execPath,
++                     ['--experimental-fork', '--no-warnings', '-e', script(unref)],
++                     { status: 0, stdout: new RegExp(`^${expected}$`, 'm') });
++}
+diff --git a/test/parallel/test-fork-module.js b/test/parallel/test-fork-module.js
+index ecc5093c..167f0080 100644
+--- a/test/parallel/test-fork-module.js
++++ b/test/parallel/test-fork-module.js
+@@ -18,7 +18,7 @@ spawnSyncAndAssert(process.execPath, [
+   '-e',
+   `const assert = require('assert');
+    const m = require('node:fork');
+-   assert.deepStrictEqual(Object.keys(m).sort(), ['afterFork', 'beforeFork', 'fork']);
++   assert.deepStrictEqual(Object.keys(m).sort(), ['ForkedChild', 'afterFork', 'beforeFork', 'fork', 'listen', 'parentChannel']);
+    assert.throws(() => require('fork'), { code: 'MODULE_NOT_FOUND' });`,
+ ], { status: 0, stderr: /ExperimentalWarning: node:fork is an experimental feature/ });
+ 
+-- 
+2.51.0
+

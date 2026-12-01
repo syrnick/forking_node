@@ -1,0 +1,60 @@
+== node v26.13.1 arm64 v8=14.6.202.34-node.40 uv=1.52.1
+== mappings marked VmFlags 'dc' (MADV_DONTFORK) in a node process (expect 0 on the patched build)
+0
+    "median": 16.92,
+    "p90": 19.06,
+    "max": 23.75
+    "median": 13.07,
+    "p90": 14.9,
+    "max": 18.07
+  "forkPauseMs": {
+    "prepare": {
+      "median": 11.52,
+      "p90": 13.4,
+      "max": 16.3
+    "platformStop": {
+      "median": 0.15,
+      "p90": 0.18,
+      "max": 1.31
+    "poolStop": {
+      "median": 0,
+      "p90": 0,
+      "max": 0
+    "median": 5.31,
+    "p90": 5.89,
+    "max": 6.97
+    "median": 1.72,
+    "p90": 1.95,
+    "max": 2.21
+  "forkPauseMs": {
+    "prepare": {
+      "median": 0.01,
+      "p90": 0.01,
+      "max": 0.07
+    "platformStop": {
+      "median": 0.15,
+      "p90": 0.21,
+      "max": 0.29
+    "poolStop": {
+      "median": 0,
+      "p90": 0,
+      "max": 0
+=== --expose-gc --allow-natives-syntax --experimental-fork --expose-internals --no-warnings master.js correctness --fork-impl api --children 10 --gcs 1000 --exit hard --tag m2
+child 0 pid=3547 served=50/50 gc(major=750,minor=250,intact=true,10532ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":20,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":12}  => PASS
+child 1 pid=3562 served=50/50 gc(major=750,minor=251,intact=true,10664ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":25,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":12}  => PASS
+child 2 pid=3577 served=50/50 gc(major=750,minor=251,intact=true,10609ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":26,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":14}  => PASS
+child 3 pid=3592 served=50/50 gc(major=750,minor=251,intact=true,10640ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":25,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":11}  => PASS
+child 4 pid=3607 served=50/50 gc(major=750,minor=251,intact=true,9997ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":26,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":11}  => PASS
+child 5 pid=3622 served=50/50 gc(major=750,minor=251,intact=true,9514ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":21,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":11}  => PASS
+child 6 pid=3637 served=50/50 gc(major=750,minor=251,intact=true,9580ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":22,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":13}  => PASS
+child 7 pid=3652 served=50/50 gc(major=750,minor=251,intact=true,9569ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":25,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":12}  => PASS
+child 8 pid=3667 served=50/50 gc(major=750,minor=251,intact=true,9597ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":20,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":13}  => PASS
+child 9 pid=3682 served=50/50 gc(major=750,minor=251,intact=true,9600ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":23,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":11}  => PASS
+{"pass":10,"fail":0,"hangs":0,"distinctMathRandom":10,"distinctRandomBytes":10,"distinctUUID":10}
+=== --expose-gc --allow-natives-syntax --experimental-fork --expose-internals --no-warnings master.js correctness --fork-impl api --children 5 --gcs 1000 --exit process.exit --tag m2
+child 0 pid=3709 served=50/50 gc(major=750,minor=250,intact=true,10833ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":22,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":13}  => PASS
+child 1 pid=3724 served=50/50 gc(major=750,minor=251,intact=true,10827ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":26,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":14}  => PASS
+child 2 pid=3739 served=50/50 gc(major=750,minor=251,intact=true,10650ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":21,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":11}  => PASS
+child 3 pid=3754 served=50/50 gc(major=750,minor=251,intact=true,10607ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":21,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":11}  => PASS
+child 4 pid=3769 served=50/50 gc(major=750,minor=251,intact=true,9949ms) jit(natural=turbofan@1ms,maglev=true,reopt=true,forced=true) io={"fsReadOk":true,"pbkdf2Ok":true,"zlibOk":true,"dnsLookup":"::1","timer20msTook":26,"promiseOk":true} exit={"exited":true,"code":0,"signal":0,"ms":13}  => PASS
+{"pass":5,"fail":0,"hangs":0,"distinctMathRandom":5,"distinctRandomBytes":5,"distinctUUID":5}

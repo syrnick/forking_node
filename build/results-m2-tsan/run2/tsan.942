@@ -1,0 +1,74 @@
+==942==WARNING: invalid path to external symbolizer!
+==942==WARNING: Failed to use and restart external symbolizer!
+==================
+WARNING: ThreadSanitizer: data race (pid=942)
+  Read of size 8 at 0x0031dfd00000 by thread T4:
+    #0 <null> <null> (node+0x12a60f8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #1 <null> <null> (node+0x129cad8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #2 <null> <null> (node+0x12991e0) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #3 <null> <null> (node+0x1298fe8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #4 <null> <null> (node+0x28a143c) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #5 <null> <null> (node+0xaaa6e0) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #6 <null> <null> (node+0x744cf8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+
+  Previous write of size 8 at 0x0031dfd00000 by thread T2 (mutexes: write M0):
+    #0 <null> <null> (node+0x125830c) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #1 <null> <null> (node+0x1255c94) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #2 <null> <null> (node+0x1276708) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #3 <null> <null> (node+0x1277278) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #4 <null> <null> (node+0x12781b0) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #5 <null> <null> (node+0x11f35f8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #6 <null> <null> (node+0x11f2678) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #7 <null> <null> (node+0x11f25a4) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #8 <null> <null> (node+0x12a61f8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #9 <null> <null> (node+0x129b1dc) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #10 <null> <null> (node+0x12991e0) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #11 <null> <null> (node+0x1298fe8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #12 <null> <null> (node+0x28a143c) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #13 <null> <null> (node+0xaaa6e0) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #14 <null> <null> (node+0x744cf8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+
+  Mutex M0 (0xffff812031c8) created at:
+    #0 <null> <null> (node+0x7a6788) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #1 <null> <null> (node+0x3560060) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #2 <null> <null> (node+0x12779ac) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #3 <null> <null> (node+0x11d68b8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #4 <null> <null> (node+0x1086334) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #5 <null> <null> (node+0x1087bd4) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #6 <null> <null> (node+0x19349c8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #7 <null> <null> (node+0xe3750c) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #8 <null> <null> (node+0x7e1814) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #9 <null> <null> (node+0xa3ac04) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #10 <null> <null> (node+0x921648) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #11 <null> <null> (node+0x288af44) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #12 <null> <null> (libc.so.6+0x284c0) (BuildId: 345abad84f89835d724f49349b1a6b92c6ad4ba3)
+
+  Thread T4 'node-V8Worker' (tid=968, running) created by main thread at:
+    #0 <null> <null> (node+0x744db0) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #1 <null> <null> (node+0x225a970) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #2 <null> <null> (node+0x225a878) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #3 <null> <null> (node+0xaa9f28) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #4 <null> <null> (node+0xaa9d5c) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #5 <null> <null> (node+0xaad554) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #6 <null> <null> (node+0x9244f8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #7 <null> <null> (node+0x91ffc8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #8 <null> <null> (node+0x921310) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #9 <null> <null> (node+0x288af44) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #10 <null> <null> (libc.so.6+0x284c0) (BuildId: 345abad84f89835d724f49349b1a6b92c6ad4ba3)
+
+  Thread T2 'node-V8Worker' (tid=965, running) created by main thread at:
+    #0 <null> <null> (node+0x744db0) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #1 <null> <null> (node+0x225a970) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #2 <null> <null> (node+0x225a878) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #3 <null> <null> (node+0xaa9f28) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #4 <null> <null> (node+0xaa9d5c) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #5 <null> <null> (node+0xaad554) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #6 <null> <null> (node+0x9244f8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #7 <null> <null> (node+0x91ffc8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #8 <null> <null> (node+0x921310) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #9 <null> <null> (node+0x288af44) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45)
+    #10 <null> <null> (libc.so.6+0x284c0) (BuildId: 345abad84f89835d724f49349b1a6b92c6ad4ba3)
+
+SUMMARY: ThreadSanitizer: data race (/build/node-v26.13.1/out/Release/node+0x12a60f8) (BuildId: 5d37b6fbffa7fb85e47a4b65579a51585c2d8d45) 
+==================
+ThreadSanitizer: reported 1 warnings

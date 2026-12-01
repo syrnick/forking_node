@@ -1,0 +1,198 @@
+TAP version 13
+1..21
+ok 1 parallel/test-fork-hooks
+  ---
+  duration_ms: 354.54200
+  ...
+ok 2 parallel/test-fork-hooks
+  ---
+  duration_ms: 381.82000
+  ...
+ok 3 parallel/test-fork-hooks
+  ---
+  duration_ms: 396.58100
+  ...
+not ok 4 parallel/test-fork-api
+  ---
+  duration_ms: 1277.51800
+  severity: fail
+  exitcode: 66
+  stack: |-
+    node:internal/process/promises:324
+        triggerUncaughtException(err, true /* fromPromise */);
+        ^
+    
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    
+    66 !== 0
+    
+        at /build/node-v26.13.1/test/parallel/test-fork-api.js:53:12 {
+      generatedMessage: true,
+      code: 'ERR_ASSERTION',
+      actual: 66,
+      expected: 0,
+      operator: 'strictEqual',
+      diff: 'simple'
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 5 parallel/test-fork-api
+  ---
+  duration_ms: 1287.65300
+  severity: fail
+  exitcode: 66
+  stack: |-
+    node:internal/process/promises:324
+        triggerUncaughtException(err, true /* fromPromise */);
+        ^
+    
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    
+    66 !== 0
+    
+        at /build/node-v26.13.1/test/parallel/test-fork-api.js:53:12 {
+      generatedMessage: true,
+      code: 'ERR_ASSERTION',
+      actual: 66,
+      expected: 0,
+      operator: 'strictEqual',
+      diff: 'simple'
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 6 parallel/test-fork-api
+  ---
+  duration_ms: 1304.57700
+  severity: fail
+  exitcode: 66
+  stack: |-
+    node:internal/process/promises:324
+        triggerUncaughtException(err, true /* fromPromise */);
+        ^
+    
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    
+    66 !== 0
+    
+        at /build/node-v26.13.1/test/parallel/test-fork-api.js:53:12 {
+      generatedMessage: true,
+      code: 'ERR_ASSERTION',
+      actual: 66,
+      expected: 0,
+      operator: 'strictEqual',
+      diff: 'simple'
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 7 parallel/test-fork-random
+  ---
+  duration_ms: 905.79900
+  severity: fail
+  exitcode: 66
+  stack: |-
+    node:internal/process/promises:324
+        triggerUncaughtException(err, true /* fromPromise */);
+        ^
+    
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    
+    66 !== 0
+    
+        at /build/node-v26.13.1/test/parallel/test-fork-random.js:38:12 {
+      generatedMessage: true,
+      code: 'ERR_ASSERTION',
+      actual: 66,
+      expected: 0,
+      operator: 'strictEqual',
+      diff: 'simple'
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 8 parallel/test-fork-random
+  ---
+  duration_ms: 890.59800
+  severity: fail
+  exitcode: 66
+  stack: |-
+    node:internal/process/promises:324
+        triggerUncaughtException(err, true /* fromPromise */);
+        ^
+    
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    
+    66 !== 0
+    
+        at /build/node-v26.13.1/test/parallel/test-fork-random.js:38:12 {
+      generatedMessage: true,
+      code: 'ERR_ASSERTION',
+      actual: 66,
+      expected: 0,
+      operator: 'strictEqual',
+      diff: 'simple'
+    }
+    
+    Node.js v26.13.1
+  ...
+ok 9 parallel/test-fork-random
+  ---
+  duration_ms: 935.30200
+  ...
+ok 10 parallel/test-fork-module
+  ---
+  duration_ms: 3773.46800
+  ...
+ok 11 parallel/test-fork-module
+  ---
+  duration_ms: 3773.80900
+  ...
+ok 12 parallel/test-fork-module
+  ---
+  duration_ms: 3771.36100
+  ...
+ok 13 parallel/test-fork-refusals
+  ---
+  duration_ms: 2013.07900
+  ...
+ok 14 parallel/test-fork-refusals
+  ---
+  duration_ms: 2053.63200
+  ...
+ok 15 parallel/test-fork-refusals
+  ---
+  duration_ms: 2048.59100
+  ...
+ok 16 parallel/test-internal-fork
+  ---
+  duration_ms: 3131.35600
+  ...
+ok 17 parallel/test-internal-fork
+  ---
+  duration_ms: 3156.43100
+  ...
+ok 18 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 2362.56300
+  ...
+ok 19 parallel/test-internal-fork
+  ---
+  duration_ms: 3101.67500
+  ...
+ok 20 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 2362.49700
+  ...
+ok 21 parallel/test-internal-fork-refusals
+  ---
+  duration_ms: 2393.35500
+  ...
+
+Failed tests:
+/build/node-v26.13.1/out/Release/node --experimental-fork --expose-internals --expose-gc --no-warnings /build/node-v26.13.1/test/parallel/test-fork-api.js
+/build/node-v26.13.1/out/Release/node --experimental-fork --expose-internals --expose-gc --no-warnings /build/node-v26.13.1/test/parallel/test-fork-api.js
+/build/node-v26.13.1/out/Release/node --experimental-fork --expose-internals --expose-gc --no-warnings /build/node-v26.13.1/test/parallel/test-fork-api.js
+/build/node-v26.13.1/out/Release/node --experimental-fork --no-warnings /build/node-v26.13.1/test/parallel/test-fork-random.js
+/build/node-v26.13.1/out/Release/node --experimental-fork --no-warnings /build/node-v26.13.1/test/parallel/test-fork-random.js

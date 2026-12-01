@@ -1,0 +1,15 @@
+== node v26.13.1 arm64 v8=14.6.202.34-node.40 uv=1.52.1
+== mappings marked VmFlags 'dc' (MADV_DONTFORK) in a node process (expect 0 on the patched build)
+0
+=== --expose-gc --allow-natives-syntax --experimental-fork --expose-internals --no-warnings master.js storm --fork-impl api --fork-gc true --runs 1000 --parallel 4 --storm-deadline 60000 --tag m2-tsan-gc-true
+storm 500/1000 failures=0 1491s
+storm 1000/1000 failures=0 2967s
+{
+}
+/spike/results/m2-tsan-gc-true-storm-big-arm64.json
+=== --expose-gc --allow-natives-syntax --experimental-fork --expose-internals --no-warnings master.js storm --fork-impl api --fork-gc false --runs 1000 --parallel 4 --storm-deadline 60000 --tag m2-tsan-gc-false
+storm 500/1000 failures=0 1561s
+storm 1000/1000 failures=0 3062s
+{
+}
+/spike/results/m2-tsan-gc-false-storm-big-arm64.json

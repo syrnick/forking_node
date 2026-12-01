@@ -1,0 +1,11 @@
+{
+  "name": "fork-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prefork HTTP server manager on node:fork (patched Node v26.13.1, --experimental-fork)",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --experimental-fork --no-warnings --test test/"
+  }
+}

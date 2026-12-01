@@ -1,0 +1,61 @@
+{
+  "mode": "isolation",
+  "node": "v26.13.1",
+  "bootMs": 364.355,
+  "runnerRssMB": 144,
+  "baseRssMB": 144,
+  "endRssMB": 144,
+  "cases": [
+    {
+      "bad": {
+        "kind": "hang",
+        "code": null,
+        "signal": "SIGKILL",
+        "timedOut": true,
+        "error": null
+      },
+      "nextJobOk": true,
+      "runnerRssMB": 144
+    },
+    {
+      "bad": {
+        "kind": "crash",
+        "code": null,
+        "signal": "SIGABRT",
+        "timedOut": false,
+        "error": null
+      },
+      "nextJobOk": true,
+      "runnerRssMB": 144
+    },
+    {
+      "bad": {
+        "kind": "throw",
+        "code": 1,
+        "signal": null,
+        "timedOut": false,
+        "error": "job failed"
+      },
+      "nextJobOk": true,
+      "runnerRssMB": 144
+    },
+    {
+      "bad": {
+        "kind": "leak",
+        "code": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "nextJobOk": true,
+      "runnerRssMB": 144
+    }
+  ],
+  "redisAfter": "PONG",
+  "redisEvents": {
+    "error": 0,
+    "reconnecting": 0,
+    "close": 0
+  },
+  "runnerRssEndMB": 144
+}

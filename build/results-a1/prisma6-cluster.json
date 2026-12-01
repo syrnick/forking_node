@@ -1,0 +1,100 @@
+{
+  "app": "prisma6",
+  "mode": "cluster",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/stock/node-v26.13.1-linux-arm64/bin/node",
+  "ready": {
+    "event": "ready",
+    "mode": "cluster",
+    "port": 33099,
+    "bootMs": 257.62,
+    "workers": [
+      {
+        "pid": 26,
+        "forkToListeningMs": 255.36
+      },
+      {
+        "pid": 27,
+        "forkToListeningMs": 246.17
+      },
+      {
+        "pid": 33,
+        "forkToListeningMs": 239.13
+      },
+      {
+        "pid": 34,
+        "forkToListeningMs": 230.49
+      }
+    ],
+    "atMs": 285
+  },
+  "load": {
+    "concurrency": 32,
+    "seconds": 20,
+    "requests": 842933,
+    "ok": 842933,
+    "rps": 42143,
+    "latencyMs": {
+      "p50": 0.68,
+      "p90": 1.22,
+      "p99": 2.35,
+      "max": 36.3
+    },
+    "errors": 0,
+    "errorSamples": [],
+    "invalid": 0,
+    "invalidSamples": [],
+    "perWorker": {
+      "26": 306296,
+      "27": 162948,
+      "33": 162964,
+      "34": 210725
+    },
+    "collected": {
+      "/id/uuid": 15052,
+      "/id/uuidv4": 15052,
+      "/id/uuidv7": 15052,
+      "/id/nanoid": 15052
+    },
+    "duplicates": {}
+  },
+  "killed": null,
+  "exit": {
+    "event": "exit",
+    "mode": "cluster",
+    "workers": [
+      {
+        "pid": 26,
+        "forkToListeningMs": 255.36,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 27,
+        "forkToListeningMs": 246.17,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 33,
+        "forkToListeningMs": 239.13,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 34,
+        "forkToListeningMs": 230.49,
+        "exitCode": 0,
+        "signal": null
+      }
+    ],
+    "idSamples": 4,
+    "idDuplicates": {},
+    "atMs": 20552
+  },
+  "serverExit": {
+    "code": 0,
+    "signal": null
+  }
+}

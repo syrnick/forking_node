@@ -1,0 +1,58 @@
+{
+  "mode": "storm",
+  "forkImpl": "api",
+  "forkGc": false,
+  "node": "v26.13.1",
+  "arch": "arm64",
+  "app": "big",
+  "execArgv": [
+    "--expose-gc",
+    "--allow-natives-syntax",
+    "--experimental-fork",
+    "--expose-internals",
+    "--no-warnings"
+  ],
+  "runs": 1000,
+  "parallel": 4,
+  "seconds": 3062,
+  "failures": 0,
+  "failureSamples": [],
+  "turbofanChildren": 1000,
+  "distinctMathRandom": 1000,
+  "leakChecks": 250,
+  "transientDrift": [],
+  "sanitizerHelpers": [
+    "llvm-symbolizer"
+  ],
+  "masterBaseline": {
+    "threads": "DelayedTaskSche,node-MainThread,node-MainThread,node-V8Worker,node-V8Worker,node-V8Worker,node-V8Worker",
+    "fds": 22,
+    "rssMB": 883.2109375
+  },
+  "masterEnd": {
+    "threads": "DelayedTaskSche,node-MainThread,node-MainThread,node-V8Worker,node-V8Worker,node-V8Worker,node-V8Worker",
+    "fds": 22,
+    "children": 0,
+    "rssMB": 862.54296875
+  },
+  "forkCallMs": {
+    "n": 1000,
+    "min": 6.89,
+    "p10": 7.71,
+    "median": 9.12,
+    "p90": 10.35,
+    "max": 16.93
+  },
+  "forkPauseMs": {
+    "n": 1000,
+    "min": 6.68,
+    "p10": 7.49,
+    "median": 8.87,
+    "p90": 10.11,
+    "max": 16.45
+  },
+  "forkLog": {
+    "attempts": 1000,
+    "refusals": {}
+  }
+}

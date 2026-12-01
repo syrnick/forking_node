@@ -1,0 +1,104 @@
+{
+  "app": "bare",
+  "mode": "fork-naive",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/build/node-v26.13.1/out/Release/node",
+  "ready": {
+    "event": "ready",
+    "mode": "fork-naive",
+    "port": 20710,
+    "bootMs": 18.29,
+    "loadMs": 3.36,
+    "workers": [
+      {
+        "pid": 67,
+        "forkCallMs": 3.58,
+        "forkToListeningMs": 12.82
+      },
+      {
+        "pid": 78,
+        "forkCallMs": 3.06,
+        "forkToListeningMs": 9.28
+      },
+      {
+        "pid": 89,
+        "forkCallMs": 2.61,
+        "forkToListeningMs": 6.24
+      },
+      {
+        "pid": 100,
+        "forkCallMs": 2.91,
+        "forkToListeningMs": 5.35
+      }
+    ],
+    "atMs": 32
+  },
+  "load": {
+    "concurrency": 32,
+    "seconds": 30,
+    "requests": 1742275,
+    "ok": 1742275,
+    "rps": 58073,
+    "latencyMs": {
+      "p50": 0.51,
+      "p90": 0.67,
+      "p99": 1.09,
+      "max": 18.22
+    },
+    "errors": 0,
+    "errorSamples": [],
+    "invalid": 0,
+    "invalidSamples": [],
+    "perWorker": {
+      "67": 116442,
+      "78": 173293,
+      "89": 174092,
+      "100": 1278448
+    },
+    "collected": {
+      "/id": 580758
+    },
+    "duplicates": {}
+  },
+  "killed": null,
+  "exit": {
+    "event": "exit",
+    "mode": "fork-naive",
+    "workers": [
+      {
+        "pid": 67,
+        "forkCallMs": 3.58,
+        "forkToListeningMs": 12.82,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 78,
+        "forkCallMs": 3.06,
+        "forkToListeningMs": 9.28,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 89,
+        "forkCallMs": 2.61,
+        "forkToListeningMs": 6.24,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 100,
+        "forkCallMs": 2.91,
+        "forkToListeningMs": 5.35,
+        "exitCode": 0,
+        "signal": null
+      }
+    ],
+    "atMs": 30558
+  },
+  "serverExit": {
+    "code": 0,
+    "signal": null
+  }
+}

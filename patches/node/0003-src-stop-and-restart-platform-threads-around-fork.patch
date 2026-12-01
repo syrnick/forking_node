@@ -1,7 +1,7 @@
 From 1974320d2f9779ec63d565327435ae40341ee1f8 Mon Sep 17 00:00:00 2001
 From: node_forking <noreply@localhost>
 Date: Thu, 19 Nov 2026 21:40:04 -0800
-Subject: [PATCH 03/10] src: stop and restart platform threads around fork
+Subject: [PATCH 03/15] src: stop and restart platform threads around fork
 
 WorkerThreadsTaskRunner::StopThreads() retires every V8 platform worker
 (each finishes its current task; queued tasks stay queued) and stops the

@@ -1,0 +1,110 @@
+{
+  "app": "express-pg",
+  "mode": "fork-hooks",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/build/node-v26.13.1/out/Release/node",
+  "ready": {
+    "event": "ready",
+    "mode": "fork-hooks",
+    "port": 34624,
+    "bootMs": 129.17,
+    "loadMs": 101.44,
+    "workers": [
+      {
+        "pid": 164,
+        "forkCallMs": 3.63,
+        "forkToListeningMs": 16.19
+      },
+      {
+        "pid": 179,
+        "forkCallMs": 3.64,
+        "forkToListeningMs": 12.57
+      },
+      {
+        "pid": 194,
+        "forkCallMs": 4.03,
+        "forkToListeningMs": 10.13
+      },
+      {
+        "pid": 209,
+        "forkCallMs": 3.83,
+        "forkToListeningMs": 9.02
+      }
+    ],
+    "atMs": 142
+  },
+  "load": {
+    "concurrency": 32,
+    "seconds": 20,
+    "requests": 1093569,
+    "ok": 1093569,
+    "rps": 54674,
+    "latencyMs": {
+      "p50": 0.48,
+      "p90": 0.9,
+      "p99": 1.15,
+      "max": 25.08
+    },
+    "errors": 0,
+    "errorSamples": [],
+    "invalid": 0,
+    "invalidSamples": [],
+    "perWorker": {
+      "164": 47027,
+      "179": 94720,
+      "194": 404171,
+      "209": 547651
+    },
+    "collected": {
+      "/id/uuid": 19528,
+      "/id/uuidv4": 19528,
+      "/id/uuidv7": 19528,
+      "/id/nanoid": 19528
+    },
+    "duplicates": {}
+  },
+  "killed": null,
+  "exit": {
+    "event": "exit",
+    "mode": "fork-hooks",
+    "workers": [
+      {
+        "pid": 164,
+        "forkCallMs": 3.63,
+        "forkToListeningMs": 16.19,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 179,
+        "forkCallMs": 3.64,
+        "forkToListeningMs": 12.57,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 194,
+        "forkCallMs": 4.03,
+        "forkToListeningMs": 10.13,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 209,
+        "forkCallMs": 3.83,
+        "forkToListeningMs": 9.02,
+        "exitCode": 0,
+        "signal": null
+      }
+    ],
+    "idSamples": 4,
+    "idDuplicates": {},
+    "masterTimerFirings": 201,
+    "atMs": 20431
+  },
+  "serverExit": {
+    "code": 0,
+    "signal": null
+  }
+}

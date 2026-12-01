@@ -1,0 +1,239 @@
+{
+  "app": "express-pg",
+  "mode": "fork-naive",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/build/node-v26.13.1/out/Release/node",
+  "ready": {
+    "event": "ready",
+    "mode": "fork-naive",
+    "port": 36825,
+    "bootMs": 103.52,
+    "loadMs": 80.85,
+    "workers": [
+      {
+        "pid": 108,
+        "forkCallMs": 3.18,
+        "forkToListeningMs": 14
+      },
+      {
+        "pid": 119,
+        "forkCallMs": 3.67,
+        "forkToListeningMs": 10.84
+      },
+      {
+        "pid": 130,
+        "forkCallMs": 3.34,
+        "forkToListeningMs": 7.18
+      },
+      {
+        "pid": 141,
+        "forkCallMs": 3.25,
+        "forkToListeningMs": 5.13
+      }
+    ],
+    "atMs": 116
+  },
+  "load": {
+    "concurrency": 32,
+    "seconds": 20,
+    "requests": 546776,
+    "ok": 531497,
+    "rps": 26568,
+    "latencyMs": {
+      "p50": 0.49,
+      "p90": 0.85,
+      "p99": 1.49,
+      "max": 90.21
+    },
+    "errors": 8,
+    "errorSamples": [
+      {
+        "atMs": 3,
+        "path": "/db/541",
+        "error": "ECONNRESET"
+      },
+      {
+        "atMs": 3,
+        "path": "/db/501",
+        "error": "ECONNRESET"
+      },
+      {
+        "atMs": 3,
+        "path": "/db/461",
+        "error": "ECONNRESET"
+      },
+      {
+        "atMs": 3,
+        "path": "/db/421",
+        "error": "ECONNRESET"
+      },
+      {
+        "atMs": 3,
+        "path": "/db/361",
+        "error": "ECONNRESET"
+      },
+      {
+        "atMs": 13,
+        "path": "/db/741",
+        "error": "ECONNRESET"
+      },
+      {
+        "atMs": 9998,
+        "path": "/db/841",
+        "error": "request timeout"
+      },
+      {
+        "atMs": 9999,
+        "path": "/db/141",
+        "error": "request timeout"
+      }
+    ],
+    "invalid": 15279,
+    "invalidSamples": [
+      {
+        "path": "/db/221",
+        "status": 200,
+        "pid": "108",
+        "body": "{\"id\":61,\"name\":\"item-61\"}"
+      },
+      {
+        "path": "/db/61",
+        "status": 200,
+        "pid": "130",
+        "body": "{\"id\":101,\"name\":\"item-101\"}"
+      },
+      {
+        "path": "/db/101",
+        "status": 200,
+        "pid": "119",
+        "body": "{\"id\":1,\"name\":\"item-1\"}"
+      },
+      {
+        "path": "/db/761",
+        "status": 200,
+        "pid": "108",
+        "body": "{\"id\":721,\"name\":\"item-721\"}"
+      },
+      {
+        "path": "/db/721",
+        "status": 200,
+        "pid": "130",
+        "body": "{\"id\":781,\"name\":\"item-781\"}"
+      },
+      {
+        "path": "/db/781",
+        "status": 200,
+        "pid": "108",
+        "body": "{\"id\":841,\"name\":\"item-841\"}"
+      },
+      {
+        "path": "/db/841",
+        "status": 200,
+        "pid": "130",
+        "body": "{\"id\":21,\"name\":\"item-21\"}"
+      },
+      {
+        "path": "/db/21",
+        "status": 200,
+        "pid": "108",
+        "body": "{\"id\":861,\"name\":\"item-861\"}"
+      },
+      {
+        "path": "/db/1",
+        "status": 200,
+        "pid": "141",
+        "body": "{\"id\":461,\"name\":\"item-461\"}"
+      },
+      {
+        "path": "/db/861",
+        "status": 200,
+        "pid": "130",
+        "body": "{\"id\":581,\"name\":\"item-581\"}"
+      },
+      {
+        "path": "/db/461",
+        "status": 200,
+        "pid": "108",
+        "body": "{\"id\":281,\"name\":\"item-281\"}"
+      },
+      {
+        "path": "/db/281",
+        "status": 200,
+        "pid": "130",
+        "body": "{\"id\":21,\"name\":\"item-21\"}"
+      },
+      {
+        "path": "/db/21",
+        "status": 200,
+        "pid": "108",
+        "body": "{\"id\":181,\"name\":\"item-181\"}"
+      },
+      {
+        "path": "/db/581",
+        "status": 200,
+        "pid": "141",
+        "body": "{\"id\":421,\"name\":\"item-421\"}"
+      },
+      {
+        "path": "/db/181",
+        "status": 200,
+        "pid": "130",
+        "body": "{\"id\":601,\"name\":\"item-601\"}"
+      },
+      {
+        "path": "/db/421",
+        "status": 200,
+        "pid": "108",
+        "body": "{\"id\":821,\"name\":\"item-821\"}"
+      },
+      {
+        "path": "/db/821",
+        "status": 200,
+        "pid": "130",
+        "body": "{\"id\":141,\"name\":\"item-141\"}"
+      },
+      {
+        "path": "/db/141",
+        "status": 200,
+        "pid": "108",
+        "body": "{\"id\":321,\"name\":\"item-321\"}"
+      },
+      {
+        "path": "/db/321",
+        "status": 200,
+        "pid": "130",
+        "body": "{\"id\":221,\"name\":\"item-221\"}"
+      },
+      {
+        "path": "/db/601",
+        "status": 200,
+        "pid": "141",
+        "body": "{\"id\":361,\"name\":\"item-361\"}"
+      }
+    ],
+    "perWorker": {
+      "108": 89197,
+      "119": 2,
+      "130": 158030,
+      "141": 299547
+    },
+    "collected": {
+      "/id/uuid": 9764,
+      "/id/uuidv4": 9764,
+      "/id/uuidv7": 9764,
+      "/id/nanoid": 9746
+    },
+    "duplicates": {
+      "/id/nanoid": 18
+    }
+  },
+  "killed": null,
+  "exit": {
+    "error": "no exit event within 30000 ms"
+  },
+  "serverExit": {
+    "code": 1,
+    "signal": null
+  }
+}

@@ -1,0 +1,349 @@
+@@ tsan.1030 #1 WARNING: ThreadSanitizer: data race (pid=1030)
+##   Read of size 8 at 0x003df4bc0000 by thread T5:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::Process(v8::JobDelegate*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x003df4bc0000 by thread T4 (mutexes: write M0):
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::SemiSpace::AllocateFreshPage()
+##   Mutex M0 (0xffff810031c8) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::SemiSpaceNewSpace::SemiSpaceNewSpace(v8::internal::Heap*, unsigned long, unsigned long, unsigned long)
+##   Thread T5 'node-V8Worker' (tid=1037, running) created by main thread at:
+##   Thread T4 'node-V8Worker' (tid=1036, running) created by main thread at:
+@@ tsan.1030 #2 WARNING: ThreadSanitizer: data race (pid=1030)
+##   Read of size 8 at 0x00169c780000 by thread T2:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x00169c780000 by thread T3:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T2 'node-V8Worker' (tid=1034, running) created by main thread at:
+##   Thread T3 'node-V8Worker' (tid=1035, running) created by main thread at:
+@@ tsan.1030 #3 WARNING: ThreadSanitizer: data race (pid=1030)
+##   Read of size 8 at 0x00018fa40000 by thread T3:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    void v8::internal::BodyDescriptorBase::IteratePointers<v8::internal::ScavengerPromotedObjectVisitor>(v8::internal::Tagged<v8::internal::Heap
+    v8::internal::Scavenger::Process(v8::JobDelegate*)
+##   Previous write of size 8 at 0x00018fa40000 by thread T4:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T3 'node-V8Worker' (tid=1035, running) created by main thread at:
+##   Thread T4 'node-V8Worker' (tid=1036, running) created by main thread at:
+@@ tsan.1074 #1 WARNING: ThreadSanitizer: data race (pid=1074)
+##   Read of size 8 at 0x00093ff00000 by thread T4:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x00093ff00000 by thread T3:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T4 'node-V8Worker' (tid=1081, running) created by main thread at:
+##   Thread T3 'node-V8Worker' (tid=1080, running) created by main thread at:
+@@ tsan.1101 #1 WARNING: ThreadSanitizer: data race (pid=1101)
+##   Read of size 8 at 0x001f7aa00000 by thread T5:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x001f7aa00000 by thread T2:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T5 'node-V8Worker' (tid=1108, running) created by main thread at:
+##   Thread T2 'node-V8Worker' (tid=1105, running) created by main thread at:
+@@ tsan.1101 #2 WARNING: ThreadSanitizer: data race (pid=1101)
+##   Read of size 8 at 0x0000b7e00000 by thread T2:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    void v8::internal::BodyDescriptorBase::IteratePointers<v8::internal::ScavengerPromotedObjectVisitor>(v8::internal::Tagged<v8::internal::Heap
+    v8::internal::Scavenger::Process(v8::JobDelegate*)
+##   Previous write of size 8 at 0x0000b7e00000 by thread T5:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T2 'node-V8Worker' (tid=1105, running) created by main thread at:
+##   Thread T5 'node-V8Worker' (tid=1108, running) created by main thread at:
+@@ tsan.1126 #1 WARNING: ThreadSanitizer: data race (pid=1126)
+##   Read of size 8 at 0x0013f8f80000 by thread T2:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x0013f8f80000 by thread T5:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T2 'node-V8Worker' (tid=1132, running) created by main thread at:
+##   Thread T5 'node-V8Worker' (tid=1135, running) created by main thread at:
+@@ tsan.1126 #2 WARNING: ThreadSanitizer: data race (pid=1126)
+##   Read of size 8 at 0x002137b40000 by thread T5:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::Process(v8::JobDelegate*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x002137b40000 by thread T2:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T5 'node-V8Worker' (tid=1135, running) created by main thread at:
+##   Thread T2 'node-V8Worker' (tid=1132, running) created by main thread at:
+@@ tsan.1128 #1 WARNING: ThreadSanitizer: data race (pid=1128)
+##   Read of size 8 at 0x00253fb40000 by main thread (mutexes: write M0, write M1):
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::RootScavengeVisitor::VisitRootPointer(v8::internal::Root, char const*, v8::internal::FullObjectSlot)
+    v8::internal::GlobalHandles::IterateYoungStrongAndDependentRoots(v8::internal::RootVisitor*)
+##   Previous write of size 8 at 0x00253fb40000 by thread T3 (mutexes: write M2):
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::SemiSpace::AllocateFreshPage()
+##   Mutex M0 (0xffff86a0d860) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::ThreadManager::ThreadManager(v8::internal::Isolate*)
+##   Mutex M1 (0xffff86202f18) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::IsolateSafepoint::IsolateSafepoint(v8::internal::Heap*)
+##   Mutex M2 (0xffff834031c8) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::SemiSpaceNewSpace::SemiSpaceNewSpace(v8::internal::Heap*, unsigned long, unsigned long, unsigned long)
+##   Thread T3 'node-V8Worker' (tid=1139, running) created by main thread at:
+@@ tsan.1161 #1 WARNING: ThreadSanitizer: data race (pid=1161)
+##   Read of size 8 at 0x00204a080000 by thread T5:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x00204a080000 by thread T4:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T5 'node-V8Worker' (tid=1168, running) created by main thread at:
+##   Thread T4 'node-V8Worker' (tid=1167, running) created by main thread at:
+@@ tsan.1170 #1 WARNING: ThreadSanitizer: data race (pid=1170)
+##   Read of size 8 at 0x000d90c00000 by thread T5:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x000d90c00000 by thread T2:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T5 'node-V8Worker' (tid=1177, running) created by main thread at:
+##   Thread T2 'node-V8Worker' (tid=1174, running) created by main thread at:
+@@ tsan.1170 #2 WARNING: ThreadSanitizer: data race (pid=1170)
+##   Write of size 8 at 0xffff6fe04800 by main thread (mutexes: write M0):
+    __tsan_memset
+    drbg_ctr_generate
+    ossl_prov_drbg_generate
+##   Previous write of size 8 at 0xffff6fe04800 by thread T10:
+    __tsan_memset
+    drbg_ctr_generate
+    ossl_prov_drbg_generate
+##   Location is heap block of size 6144 at 0xffff6fe04800 allocated by main thread:
+    __interceptor_calloc
+    v8::(anonymous namespace)::ArrayBufferAllocator::Allocate(unsigned long)
+    node::NodeArrayBufferAllocator::Allocate(unsigned long)
+##   Mutex M0 (0xffffa160d860) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::ThreadManager::ThreadManager(v8::internal::Isolate*)
+##   Thread T10 'libuv-worker' (tid=1182, running) created by main thread at:
+@@ tsan.1170 #3 WARNING: ThreadSanitizer: data race (pid=1170)
+##   Read of size 1 at 0xffff6fe04836 by main thread (mutexes: write M0):
+    v8::internal::(anonymous namespace)::ElementsAccessorBase<v8::internal::(anonymous namespace)::TypedElementsAccessor<(v8::internal::Elements
+    v8::internal::LookupIterator::FetchValue(v8::internal::AllocationPolicy) const
+    v8::internal::LookupIterator::GetDataValue(v8::internal::AllocationPolicy) const
+##   Previous write of size 8 at 0xffff6fe04830 by thread T10:
+    __tsan_memset
+    drbg_ctr_generate
+    ossl_prov_drbg_generate
+##   Location is heap block of size 6144 at 0xffff6fe04800 allocated by main thread:
+    __interceptor_calloc
+    v8::(anonymous namespace)::ArrayBufferAllocator::Allocate(unsigned long)
+    node::NodeArrayBufferAllocator::Allocate(unsigned long)
+##   Mutex M0 (0xffffa160d860) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::ThreadManager::ThreadManager(v8::internal::Isolate*)
+##   Thread T10 'libuv-worker' (tid=1182, running) created by main thread at:
+@@ tsan.1170 #4 WARNING: ThreadSanitizer: data race (pid=1170)
+##   Read of size 8 at 0x0014d9e80000 by thread T2:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    void v8::internal::BodyDescriptorBase::IteratePointers<v8::internal::ScavengerPromotedObjectVisitor>(v8::internal::Tagged<v8::internal::Heap
+    v8::internal::Scavenger::Process(v8::JobDelegate*)
+##   Previous write of size 8 at 0x0014d9e80000 by thread T5:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T2 'node-V8Worker' (tid=1174, running) created by main thread at:
+##   Thread T5 'node-V8Worker' (tid=1177, running) created by main thread at:
+@@ tsan.1199 #1 WARNING: ThreadSanitizer: data race (pid=1199)
+##   Read of size 8 at 0x0002f9140000 by thread T2:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x0002f9140000 by thread T4:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T2 'node-V8Worker' (tid=1203, running) created by main thread at:
+##   Thread T4 'node-V8Worker' (tid=1205, running) created by main thread at:
+@@ tsan.1270 #1 WARNING: ThreadSanitizer: data race (pid=1270)
+##   Read of size 8 at 0x0029ac6c0000 by thread T4:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::Process(v8::JobDelegate*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x0029ac6c0000 by thread T3 (mutexes: write M0):
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::SemiSpace::AllocateFreshPage()
+##   Mutex M0 (0xffff95c031c8) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::SemiSpaceNewSpace::SemiSpaceNewSpace(v8::internal::Heap*, unsigned long, unsigned long, unsigned long)
+##   Thread T4 'node-V8Worker' (tid=1276, running) created by main thread at:
+##   Thread T3 'node-V8Worker' (tid=1275, running) created by main thread at:
+@@ tsan.246 #1 WARNING: ThreadSanitizer: data race (pid=246)
+##   Read of size 8 at 0x003b11300000 by thread T2:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::Process(v8::JobDelegate*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x003b11300000 by thread T5 (mutexes: write M0):
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::SemiSpace::AllocateFreshPage()
+##   Mutex M0 (0xffff930031c8) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::SemiSpaceNewSpace::SemiSpaceNewSpace(v8::internal::Heap*, unsigned long, unsigned long, unsigned long)
+##   Thread T2 'node-V8Worker' (tid=252, running) created by main thread at:
+##   Thread T5 'node-V8Worker' (tid=257, running) created by main thread at:
+@@ tsan.438 #1 WARNING: ThreadSanitizer: data race (pid=438)
+##   Read of size 8 at 0x00083f900000 by thread T4:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::Process(v8::JobDelegate*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x00083f900000 by thread T2 (mutexes: write M0):
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::SemiSpace::AllocateFreshPage()
+##   Mutex M0 (0xffffafc031c8) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::SemiSpaceNewSpace::SemiSpaceNewSpace(v8::internal::Heap*, unsigned long, unsigned long, unsigned long)
+##   Thread T4 'node-V8Worker' (tid=445, running) created by main thread at:
+##   Thread T2 'node-V8Worker' (tid=443, running) created by main thread at:
+@@ tsan.69 #1 WARNING: ThreadSanitizer: data race (pid=69)
+##   Read of size 8 at 0x00362e640000 by main thread (mutexes: write M0, write M1):
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::RootScavengeVisitor::VisitRootPointer(v8::internal::Root, char const*, v8::internal::FullObjectSlot)
+    v8::internal::ClearStaleLeftTrimmedPointerVisitor::VisitRootPointers(v8::internal::Root, char const*, v8::internal::FullObjectSlot, v8::inte
+##   Previous write of size 8 at 0x00362e640000 by thread T5:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Mutex M0 (0xffff9f00d860) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::ThreadManager::ThreadManager(v8::internal::Isolate*)
+##   Mutex M1 (0xffff9e802f18) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::IsolateSafepoint::IsolateSafepoint(v8::internal::Heap*)
+##   Thread T5 'node-V8Worker' (tid=100, running) created by main thread at:
+@@ tsan.70 #1 WARNING: ThreadSanitizer: data race (pid=70)
+##   Read of size 8 at 0x003c61700000 by thread T4:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x003c61700000 by thread T5:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T4 'node-V8Worker' (tid=92, running) created by main thread at:
+##   Thread T5 'node-V8Worker' (tid=96, running) created by main thread at:
+@@ tsan.978 #1 WARNING: ThreadSanitizer: data race (pid=978)
+##   Read of size 8 at 0x000717540000 by thread T2:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::Process(v8::JobDelegate*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x000717540000 by thread T3 (mutexes: write M0):
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::SemiSpace::AllocateFreshPage()
+##   Mutex M0 (0xffffae2031c8) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::SemiSpaceNewSpace::SemiSpaceNewSpace(v8::internal::Heap*, unsigned long, unsigned long, unsigned long)
+##   Thread T2 'node-V8Worker' (tid=996, running) created by main thread at:
+##   Thread T3 'node-V8Worker' (tid=1001, running) created by main thread at:
+@@ tsan.978 #2 WARNING: ThreadSanitizer: data race (pid=978)
+##   Read of size 8 at 0x002a623c0000 by thread T4:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x002a623c0000 by thread T5:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T4 'node-V8Worker' (tid=1006, running) created by main thread at:
+##   Thread T5 'node-V8Worker' (tid=1009, running) created by main thread at:
+@@ tsan.979 #1 WARNING: ThreadSanitizer: data race (pid=979)
+##   Read of size 8 at 0x001dc26c0000 by thread T3:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x001dc26c0000 by thread T5:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T3 'node-V8Worker' (tid=1002, running) created by main thread at:
+##   Thread T5 'node-V8Worker' (tid=1008, running) created by main thread at:
+@@ tsan.979 #2 WARNING: ThreadSanitizer: data race (pid=979)
+##   Read of size 8 at 0x001557e00000 by thread T5:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x001557e00000 by main thread (mutexes: write M0, write M1):
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Mutex M0 (0xffff9900d860) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::ThreadManager::ThreadManager(v8::internal::Isolate*)
+##   Mutex M1 (0xffff98802e28) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::IsolateSafepoint::IsolateSafepoint(v8::internal::Heap*)
+##   Thread T5 'node-V8Worker' (tid=1008, running) created by main thread at:
+@@ tsan.980 #1 WARNING: ThreadSanitizer: data race (pid=980)
+##   Read of size 8 at 0x000562240000 by thread T5:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::Process(v8::JobDelegate*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x000562240000 by thread T2 (mutexes: write M0):
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::SemiSpace::AllocateFreshPage()
+##   Mutex M0 (0xffff996031c8) created at:
+    __tsan_mutex_create
+    v8::base::Mutex::Mutex()
+    v8::internal::SemiSpaceNewSpace::SemiSpaceNewSpace(v8::internal::Heap*, unsigned long, unsigned long, unsigned long)
+##   Thread T5 'node-V8Worker' (tid=1007, running) created by main thread at:
+##   Thread T2 'node-V8Worker' (tid=995, running) created by main thread at:
+@@ tsan.980 #2 WARNING: ThreadSanitizer: data race (pid=980)
+##   Read of size 8 at 0x002030940000 by thread T3:
+    heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v
+    v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+    v8::internal::ScavengerJobTask::ProcessItems(v8::JobDelegate*, v8::internal::Scavenger*)
+##   Previous write of size 8 at 0x002030940000 by thread T4:
+    v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePag
+    v8::internal::MemoryAllocator::AllocatePage(v8::internal::MemoryAllocator::AllocationMode, v8::internal::Space*, v8::internal::Executability
+    v8::internal::PagedSpaceBase::TryExpand(v8::internal::LocalHeap*, v8::internal::AllocationOrigin)
+##   Thread T3 'node-V8Worker' (tid=999, running) created by main thread at:
+##   Thread T4 'node-V8Worker' (tid=1003, running) created by main thread at:

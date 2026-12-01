@@ -1,0 +1,109 @@
+{
+  "app": "express-pg",
+  "mode": "fork-naive",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/build/node-v26.13.1/out/Release/node",
+  "ready": {
+    "event": "ready",
+    "mode": "fork-naive",
+    "port": 31369,
+    "bootMs": 105.67,
+    "loadMs": 79.43,
+    "workers": [
+      {
+        "pid": 89,
+        "forkCallMs": 3.56,
+        "forkToListeningMs": 15.7
+      },
+      {
+        "pid": 100,
+        "forkCallMs": 4.39,
+        "forkToListeningMs": 12.15
+      },
+      {
+        "pid": 111,
+        "forkCallMs": 3.68,
+        "forkToListeningMs": 7.76
+      },
+      {
+        "pid": 122,
+        "forkCallMs": 3.61,
+        "forkToListeningMs": 5.48
+      }
+    ],
+    "atMs": 119
+  },
+  "load": {
+    "concurrency": 32,
+    "seconds": 20,
+    "requests": 1040435,
+    "ok": 1040433,
+    "rps": 52019,
+    "latencyMs": {
+      "p50": 0.63,
+      "p90": 0.92,
+      "p99": 1.32,
+      "max": 24.97
+    },
+    "errors": 4,
+    "errorSamples": [
+      {
+        "atMs": 15,
+        "path": "/db/801",
+        "error": "ECONNRESET"
+      },
+      {
+        "atMs": 2,
+        "path": "/db/1",
+        "error": "request timeout"
+      },
+      {
+        "atMs": 2,
+        "path": "/db/21",
+        "error": "request timeout"
+      },
+      {
+        "atMs": 14,
+        "path": "/db/761",
+        "error": "request timeout"
+      }
+    ],
+    "invalid": 2,
+    "invalidSamples": [
+      {
+        "path": "/db/101",
+        "status": 200,
+        "pid": "100",
+        "body": "{\"id\":1,\"name\":\"item-1\"}"
+      },
+      {
+        "path": "/db/221",
+        "status": 200,
+        "pid": "89",
+        "body": "{\"id\":21,\"name\":\"item-21\"}"
+      }
+    ],
+    "perWorker": {
+      "89": 107311,
+      "100": 5,
+      "111": 267525,
+      "122": 665594
+    },
+    "collected": {
+      "/id/uuidv4": 18579,
+      "/id/uuidv7": 18579,
+      "/id/nanoid": 18579,
+      "/id/uuid": 18579
+    },
+    "duplicates": {}
+  },
+  "killed": null,
+  "exit": {
+    "error": "no exit event within 30000 ms"
+  },
+  "serverExit": {
+    "code": 1,
+    "signal": null
+  }
+}

@@ -1,0 +1,750 @@
+node:events:505
+    throw er; // Unhandled 'error' event
+    ^
+
+Error: Received unexpected parseComplete message from backend.
+    at Client._handleParseComplete (/w/apps/nest/node_modules/pg/lib/client.js:502:21)
+    at Connection.emit (node:events:514:20)
+    at /w/apps/nest/node_modules/pg/lib/connection.js:143:12
+    at Parser.parse (/w/apps/nest/node_modules/pg-protocol/dist/parser.js:38:17)
+    at Socket.<anonymous> (/w/apps/nest/node_modules/pg-protocol/dist/index.js:12:42)
+    at Socket.emit (node:events:514:20)
+    at addChunk (node:internal/streams/readable:605:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:556:3)
+    at Readable.push (node:internal/streams/readable:436:5)
+    at TCP.onStreamRead (node:internal/stream_base_commons:194:23)
+Emitted 'error' event on BoundPool instance at:
+    at Client.idleListener (/w/apps/nest/node_modules/pg-pool/index.js:62:10)
+    at Client.emit (node:events:514:20)
+    at Client._handleErrorEvent (/w/apps/nest/node_modules/pg/lib/client.js:422:10)
+    at Client._handleParseComplete (/w/apps/nest/node_modules/pg/lib/client.js:503:12)
+    at Connection.emit (node:events:514:20)
+    at /w/apps/nest/node_modules/pg/lib/connection.js:143:12
+    at Parser.parse (/w/apps/nest/node_modules/pg-protocol/dist/parser.js:38:17)
+    at Socket.<anonymous> (/w/apps/nest/node_modules/pg-protocol/dist/index.js:12:42)
+    at Socket.emit (node:events:514:20)
+    at addChunk (node:internal/streams/readable:605:12) {
+  client: Client {
+    _events: [Object: null prototype] { error: [Function (anonymous)] },
+    _eventsCount: 1,
+    _maxListeners: undefined,
+    connectionParameters: ConnectionParameters {
+      user: 'nf',
+      database: 'nf',
+      port: 5432,
+      host: 'nf-a1-pg',
+      binary: false,
+      options: undefined,
+      ssl: false,
+      sslnegotiation: undefined,
+      client_encoding: '',
+      replication: undefined,
+      isDomainSocket: false,
+      application_name: undefined,
+      fallback_application_name: undefined,
+      statement_timeout: false,
+      lock_timeout: false,
+      idle_in_transaction_session_timeout: false,
+      query_timeout: false,
+      connect_timeout: 0
+    },
+    user: 'nf',
+    database: 'nf',
+    port: 5432,
+    host: 'nf-a1-pg',
+    replication: undefined,
+    _Promise: [Function: Promise],
+    _types: TypeOverrides {
+      _types: {
+        getTypeParser: [Function: getTypeParser],
+        setTypeParser: [Function: setTypeParser],
+        arrayParser: { create: [Function: create] },
+        builtins: {
+          BOOL: 16,
+          BYTEA: 17,
+          CHAR: 18,
+          INT8: 20,
+          INT2: 21,
+          INT4: 23,
+          REGPROC: 24,
+          TEXT: 25,
+          OID: 26,
+          TID: 27,
+          XID: 28,
+          CID: 29,
+          JSON: 114,
+          XML: 142,
+          PG_NODE_TREE: 194,
+          SMGR: 210,
+          PATH: 602,
+          POLYGON: 604,
+          CIDR: 650,
+          FLOAT4: 700,
+          FLOAT8: 701,
+          ABSTIME: 702,
+          RELTIME: 703,
+          TINTERVAL: 704,
+          CIRCLE: 718,
+          MACADDR8: 774,
+          MONEY: 790,
+          MACADDR: 829,
+          INET: 869,
+          ACLITEM: 1033,
+          BPCHAR: 1042,
+          VARCHAR: 1043,
+          DATE: 1082,
+          TIME: 1083,
+          TIMESTAMP: 1114,
+          TIMESTAMPTZ: 1184,
+          INTERVAL: 1186,
+          TIMETZ: 1266,
+          BIT: 1560,
+          VARBIT: 1562,
+          NUMERIC: 1700,
+          REFCURSOR: 1790,
+          REGPROCEDURE: 2202,
+          REGOPER: 2203,
+          REGOPERATOR: 2204,
+          REGCLASS: 2205,
+          REGTYPE: 2206,
+          UUID: 2950,
+          TXID_SNAPSHOT: 2970,
+          PG_LSN: 3220,
+          PG_NDISTINCT: 3361,
+          PG_DEPENDENCIES: 3402,
+          TSVECTOR: 3614,
+          TSQUERY: 3615,
+          GTSVECTOR: 3642,
+          REGCONFIG: 3734,
+          REGDICTIONARY: 3769,
+          JSONB: 3802,
+          REGNAMESPACE: 4089,
+          REGROLE: 4096
+        }
+      },
+      text: {},
+      binary: {}
+    },
+    _ending: true,
+    _ended: false,
+    _connecting: false,
+    _connected: true,
+    _connectionError: false,
+    _queryable: false,
+    _activeQuery: null,
+    _txStatus: 'I',
+    enableChannelBinding: false,
+    scramMaxIterations: 100000,
+    connection: Connection {
+      _events: [Object: null prototype] {
+        newListener: [Function (anonymous)],
+        connect: [Function (anonymous)],
+        sslconnect: [Function (anonymous)],
+        authenticationCleartextPassword: [Function: bound _handleAuthCleartextPassword],
+        authenticationMD5Password: [Function: bound _handleAuthMD5Password],
+        authenticationSASL: [Function: bound _handleAuthSASL],
+        authenticationSASLContinue: [Function: bound _handleAuthSASLContinue] AsyncFunction,
+        authenticationSASLFinal: [Function: bound _handleAuthSASLFinal],
+        backendKeyData: [Function: bound _handleBackendKeyData],
+        error: [Function: bound _handleErrorEvent],
+        errorMessage: [Function: bound _handleErrorMessage],
+        readyForQuery: [Function: bound _handleReadyForQuery],
+        notice: [Function: bound _handleNotice],
+        rowDescription: [Function: bound _handleRowDescription],
+        dataRow: [Function: bound _handleDataRow],
+        portalSuspended: [Function: bound _handlePortalSuspended],
+        emptyQuery: [Function: bound _handleEmptyQuery],
+        commandComplete: [Function: bound _handleCommandComplete],
+        parseComplete: [Function: bound _handleParseComplete],
+        copyInResponse: [Function: bound _handleCopyInResponse],
+        copyData: [Function: bound _handleCopyData],
+        notification: [Function: bound _handleNotification],
+        end: [
+          [Function: wrapper] { listener: [Function (anonymous)] },
+          [Function: wrapper] { listener: [Function (anonymous)] },
+          Symbol(events.emitting): 0
+        ]
+      },
+      _eventsCount: 23,
+      _maxListeners: undefined,
+      stream: Socket {
+        connecting: false,
+        _hadError: false,
+        _parent: null,
+        _host: 'nf-a1-pg',
+        _closeAfterHandlingError: false,
+        _events: {
+          close: [Function (anonymous)],
+          error: [Function: reportStreamError],
+          prefinish: undefined,
+          finish: undefined,
+          drain: undefined,
+          data: [Function (anonymous)],
+          end: [
+            [Function: onReadableStreamEnd],
+            [Function (anonymous)],
+            Symbol(events.emitting): 0
+          ],
+          readable: undefined,
+          connect: undefined
+        },
+        _readableState: ReadableState {
+          highWaterMark: 65536,
+          buffer: [],
+          bufferIndex: 0,
+          length: 0,
+          fastChunk: null,
+          pipeOnData: null,
+          pipePause: null,
+          pipes: [],
+          awaitDrainWriters: null,
+          Symbol(kState): 194519348
+        },
+        _writableState: WritableState {
+          highWaterMark: 65536,
+          length: 0,
+          corked: 0,
+          onwrite: [Function (anonymous)],
+          writelen: 0,
+          bufferedIndex: 0,
+          pendingcb: 0,
+          Symbol(kState): 17563956,
+          Symbol(kBufferedValue): null,
+          Symbol(kWriteCbValue): null
+        },
+        allowHalfOpen: false,
+        _maxListeners: undefined,
+        _eventsCount: 4,
+        _sockname: null,
+        _pendingData: null,
+        _pendingEncoding: '',
+        server: null,
+        _server: null,
+        Symbol(async_id_symbol): 5,
+        Symbol(kHandle): null,
+        Symbol(lastWriteQueueSize): 0,
+        Symbol(timeout): null,
+        Symbol(kBuffer): null,
+        Symbol(kBufferCb): null,
+        Symbol(kBufferGen): null,
+        Symbol(shapeMode): true,
+        Symbol(kCapture): false,
+        Symbol(kSetNoDelay): true,
+        Symbol(kSetKeepAlive): false,
+        Symbol(kSetKeepAliveInitialDelay): 0,
+        Symbol(kSetTOS): undefined,
+        Symbol(kBytesRead): 777,
+        Symbol(kBytesWritten): 229
+      },
+      _keepAlive: false,
+      _keepAliveInitialDelayMillis: 0,
+      parsedStatements: {},
+      submittedNamedStatements: {},
+      ssl: false,
+      sslNegotiation: 'postgres',
+      _ending: false,
+      _emitMessage: false,
+      _connecting: true,
+      Symbol(shapeMode): false,
+      Symbol(kCapture): false
+    },
+    _queryQueue: [],
+    _sentQueryQueue: [],
+    pipeline: false,
+    binary: false,
+    processID: 404,
+    secretKey: 187058701,
+    ssl: false,
+    sslNegotiation: 'postgres',
+    _connectionTimeoutMillis: 0,
+    _connectionCallback: null,
+    saslSession: null,
+    release: [Function (anonymous)],
+    readyForQuery: true,
+    hasExecuted: true,
+    _poolUseCount: 1,
+    Symbol(shapeMode): false,
+    Symbol(kCapture): false
+  }
+}
+
+Node.js v26.13.1
+node:events:505
+    throw er; // Unhandled 'error' event
+    ^
+
+Error: Received unexpected parseComplete message from backend.
+    at Client._handleParseComplete (/w/apps/nest/node_modules/pg/lib/client.js:502:21)
+    at Connection.emit (node:events:514:20)
+    at /w/apps/nest/node_modules/pg/lib/connection.js:143:12
+    at Parser.parse (/w/apps/nest/node_modules/pg-protocol/dist/parser.js:38:17)
+    at Socket.<anonymous> (/w/apps/nest/node_modules/pg-protocol/dist/index.js:12:42)
+    at Socket.emit (node:events:514:20)
+    at addChunk (node:internal/streams/readable:605:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:556:3)
+    at Readable.push (node:internal/streams/readable:436:5)
+    at TCP.onStreamRead (node:internal/stream_base_commons:194:23)
+Emitted 'error' event on BoundPool instance at:
+    at Client.idleListener (/w/apps/nest/node_modules/pg-pool/index.js:62:10)
+    at Client.emit (node:events:514:20)
+    at Client._handleErrorEvent (/w/apps/nest/node_modules/pg/lib/client.js:422:10)
+    at Client._handleParseComplete (/w/apps/nest/node_modules/pg/lib/client.js:503:12)
+    at Connection.emit (node:events:514:20)
+    at /w/apps/nest/node_modules/pg/lib/connection.js:143:12
+    at Parser.parse (/w/apps/nest/node_modules/pg-protocol/dist/parser.js:38:17)
+    at Socket.<anonymous> (/w/apps/nest/node_modules/pg-protocol/dist/index.js:12:42)
+    at Socket.emit (node:events:514:20)
+    at addChunk (node:internal/streams/readable:605:12) {
+  client: Client {
+    _events: [Object: null prototype] { error: [Function (anonymous)] },
+    _eventsCount: 1,
+    _maxListeners: undefined,
+    connectionParameters: ConnectionParameters {
+      user: 'nf',
+      database: 'nf',
+      port: 5432,
+      host: 'nf-a1-pg',
+      binary: false,
+      options: undefined,
+      ssl: false,
+      sslnegotiation: undefined,
+      client_encoding: '',
+      replication: undefined,
+      isDomainSocket: false,
+      application_name: undefined,
+      fallback_application_name: undefined,
+      statement_timeout: false,
+      lock_timeout: false,
+      idle_in_transaction_session_timeout: false,
+      query_timeout: false,
+      connect_timeout: 0
+    },
+    user: 'nf',
+    database: 'nf',
+    port: 5432,
+    host: 'nf-a1-pg',
+    replication: undefined,
+    _Promise: [Function: Promise],
+    _types: TypeOverrides {
+      _types: {
+        getTypeParser: [Function: getTypeParser],
+        setTypeParser: [Function: setTypeParser],
+        arrayParser: { create: [Function: create] },
+        builtins: {
+          BOOL: 16,
+          BYTEA: 17,
+          CHAR: 18,
+          INT8: 20,
+          INT2: 21,
+          INT4: 23,
+          REGPROC: 24,
+          TEXT: 25,
+          OID: 26,
+          TID: 27,
+          XID: 28,
+          CID: 29,
+          JSON: 114,
+          XML: 142,
+          PG_NODE_TREE: 194,
+          SMGR: 210,
+          PATH: 602,
+          POLYGON: 604,
+          CIDR: 650,
+          FLOAT4: 700,
+          FLOAT8: 701,
+          ABSTIME: 702,
+          RELTIME: 703,
+          TINTERVAL: 704,
+          CIRCLE: 718,
+          MACADDR8: 774,
+          MONEY: 790,
+          MACADDR: 829,
+          INET: 869,
+          ACLITEM: 1033,
+          BPCHAR: 1042,
+          VARCHAR: 1043,
+          DATE: 1082,
+          TIME: 1083,
+          TIMESTAMP: 1114,
+          TIMESTAMPTZ: 1184,
+          INTERVAL: 1186,
+          TIMETZ: 1266,
+          BIT: 1560,
+          VARBIT: 1562,
+          NUMERIC: 1700,
+          REFCURSOR: 1790,
+          REGPROCEDURE: 2202,
+          REGOPER: 2203,
+          REGOPERATOR: 2204,
+          REGCLASS: 2205,
+          REGTYPE: 2206,
+          UUID: 2950,
+          TXID_SNAPSHOT: 2970,
+          PG_LSN: 3220,
+          PG_NDISTINCT: 3361,
+          PG_DEPENDENCIES: 3402,
+          TSVECTOR: 3614,
+          TSQUERY: 3615,
+          GTSVECTOR: 3642,
+          REGCONFIG: 3734,
+          REGDICTIONARY: 3769,
+          JSONB: 3802,
+          REGNAMESPACE: 4089,
+          REGROLE: 4096
+        }
+      },
+      text: {},
+      binary: {}
+    },
+    _ending: true,
+    _ended: false,
+    _connecting: false,
+    _connected: true,
+    _connectionError: false,
+    _queryable: false,
+    _activeQuery: null,
+    _txStatus: 'I',
+    enableChannelBinding: false,
+    scramMaxIterations: 100000,
+    connection: Connection {
+      _events: [Object: null prototype] {
+        newListener: [Function (anonymous)],
+        connect: [Function (anonymous)],
+        sslconnect: [Function (anonymous)],
+        authenticationCleartextPassword: [Function: bound _handleAuthCleartextPassword],
+        authenticationMD5Password: [Function: bound _handleAuthMD5Password],
+        authenticationSASL: [Function: bound _handleAuthSASL],
+        authenticationSASLContinue: [Function: bound _handleAuthSASLContinue] AsyncFunction,
+        authenticationSASLFinal: [Function: bound _handleAuthSASLFinal],
+        backendKeyData: [Function: bound _handleBackendKeyData],
+        error: [Function: bound _handleErrorEvent],
+        errorMessage: [Function: bound _handleErrorMessage],
+        readyForQuery: [Function: bound _handleReadyForQuery],
+        notice: [Function: bound _handleNotice],
+        rowDescription: [Function: bound _handleRowDescription],
+        dataRow: [Function: bound _handleDataRow],
+        portalSuspended: [Function: bound _handlePortalSuspended],
+        emptyQuery: [Function: bound _handleEmptyQuery],
+        commandComplete: [Function: bound _handleCommandComplete],
+        parseComplete: [Function: bound _handleParseComplete],
+        copyInResponse: [Function: bound _handleCopyInResponse],
+        copyData: [Function: bound _handleCopyData],
+        notification: [Function: bound _handleNotification],
+        end: [
+          [Function: wrapper] { listener: [Function (anonymous)] },
+          [Function: wrapper] { listener: [Function (anonymous)] },
+          Symbol(events.emitting): 0
+        ]
+      },
+      _eventsCount: 23,
+      _maxListeners: undefined,
+      stream: Socket {
+        connecting: false,
+        _hadError: false,
+        _parent: null,
+        _host: 'nf-a1-pg',
+        _closeAfterHandlingError: false,
+        _events: {
+          close: [Function (anonymous)],
+          error: [Function: reportStreamError],
+          prefinish: undefined,
+          finish: undefined,
+          drain: undefined,
+          data: [Function (anonymous)],
+          end: [
+            [Function: onReadableStreamEnd],
+            [Function (anonymous)],
+            Symbol(events.emitting): 0
+          ],
+          readable: undefined,
+          connect: undefined
+        },
+        _readableState: ReadableState {
+          highWaterMark: 65536,
+          buffer: [],
+          bufferIndex: 0,
+          length: 0,
+          fastChunk: null,
+          pipeOnData: null,
+          pipePause: null,
+          pipes: [],
+          awaitDrainWriters: null,
+          Symbol(kState): 194519348
+        },
+        _writableState: WritableState {
+          highWaterMark: 65536,
+          length: 0,
+          corked: 0,
+          onwrite: [Function (anonymous)],
+          writelen: 0,
+          bufferedIndex: 0,
+          pendingcb: 0,
+          Symbol(kState): 17563956,
+          Symbol(kBufferedValue): null,
+          Symbol(kWriteCbValue): null
+        },
+        allowHalfOpen: false,
+        _maxListeners: undefined,
+        _eventsCount: 4,
+        _sockname: null,
+        _pendingData: null,
+        _pendingEncoding: '',
+        server: null,
+        _server: null,
+        Symbol(async_id_symbol): 5,
+        Symbol(kHandle): null,
+        Symbol(lastWriteQueueSize): 0,
+        Symbol(timeout): null,
+        Symbol(kBuffer): null,
+        Symbol(kBufferCb): null,
+        Symbol(kBufferGen): null,
+        Symbol(shapeMode): true,
+        Symbol(kCapture): false,
+        Symbol(kSetNoDelay): true,
+        Symbol(kSetKeepAlive): false,
+        Symbol(kSetKeepAliveInitialDelay): 0,
+        Symbol(kSetTOS): undefined,
+        Symbol(kBytesRead): 773,
+        Symbol(kBytesWritten): 229
+      },
+      _keepAlive: false,
+      _keepAliveInitialDelayMillis: 0,
+      parsedStatements: {},
+      submittedNamedStatements: {},
+      ssl: false,
+      sslNegotiation: 'postgres',
+      _ending: false,
+      _emitMessage: false,
+      _connecting: true,
+      Symbol(shapeMode): false,
+      Symbol(kCapture): false
+    },
+    _queryQueue: [],
+    _sentQueryQueue: [],
+    pipeline: false,
+    binary: false,
+    processID: 404,
+    secretKey: 187058701,
+    ssl: false,
+    sslNegotiation: 'postgres',
+    _connectionTimeoutMillis: 0,
+    _connectionCallback: null,
+    saslSession: null,
+    release: [Function (anonymous)],
+    readyForQuery: true,
+    hasExecuted: true,
+    _poolUseCount: 1,
+    Symbol(shapeMode): false,
+    Symbol(kCapture): false
+  }
+}
+
+Node.js v26.13.1
+{
+  "app": "nest",
+  "mode": "fork-naive",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/build/node-v26.13.1/out/Release/node",
+  "ready": {
+    "event": "ready",
+    "mode": "fork-naive",
+    "port": 26506,
+    "bootMs": 322.63,
+    "loadMs": 284.3,
+    "workers": [
+      {
+        "pid": 94,
+        "forkCallMs": 5.65,
+        "forkToListeningMs": 27.84
+      },
+      {
+        "pid": 105,
+        "forkCallMs": 7.52,
+        "forkToListeningMs": 22.22
+      },
+      {
+        "pid": 116,
+        "forkCallMs": 7.08,
+        "forkToListeningMs": 14.7
+      },
+      {
+        "pid": 127,
+        "forkCallMs": 7.03,
+        "forkToListeningMs": 9.61
+      }
+    ],
+    "atMs": 336
+  },
+  "load": {
+    "concurrency": 32,
+    "seconds": 30,
+    "requests": 840479,
+    "ok": 786327,
+    "rps": 26210,
+    "latencyMs": {
+      "p50": 0.87,
+      "p90": 1.08,
+      "p99": 1.58,
+      "max": 271.47
+    },
+    "errors": 2,
+    "errorSamples": [
+      {
+        "atMs": 19940,
+        "path": "/db/381",
+        "error": "request timeout"
+      },
+      {
+        "atMs": 20000,
+        "path": "/db/441",
+        "error": "request timeout"
+      }
+    ],
+    "invalid": 54152,
+    "invalidSamples": [
+      {
+        "path": "/db/201",
+        "status": 200,
+        "pid": "105",
+        "body": "{\"id\":81,\"name\":\"item-81\"}"
+      },
+      {
+        "path": "/db/81",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":661,\"name\":\"item-661\"}"
+      },
+      {
+        "path": "/db/661",
+        "status": 200,
+        "pid": "105",
+        "body": "{\"id\":681,\"name\":\"item-681\"}"
+      },
+      {
+        "path": "/db/681",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":141,\"name\":\"item-141\"}"
+      },
+      {
+        "path": "/db/141",
+        "status": 200,
+        "pid": "105",
+        "body": "{\"id\":221,\"name\":\"item-221\"}"
+      },
+      {
+        "path": "/db/221",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":961,\"name\":\"item-961\"}"
+      },
+      {
+        "path": "/db/961",
+        "status": 200,
+        "pid": "105",
+        "body": "{\"id\":1,\"name\":\"item-1\"}"
+      },
+      {
+        "path": "/db/1",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":581,\"name\":\"item-581\"}"
+      },
+      {
+        "path": "/db/581",
+        "status": 200,
+        "pid": "105",
+        "body": "{\"id\":681,\"name\":\"item-681\"}"
+      },
+      {
+        "path": "/db/681",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":841,\"name\":\"item-841\"}"
+      },
+      {
+        "path": "/db/841",
+        "status": 200,
+        "pid": "105",
+        "body": "{\"id\":21,\"name\":\"item-21\"}"
+      },
+      {
+        "path": "/db/21",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":361,\"name\":\"item-361\"}"
+      },
+      {
+        "path": "/db/361",
+        "status": 200,
+        "pid": "105",
+        "body": "{\"id\":521,\"name\":\"item-521\"}"
+      },
+      {
+        "path": "/db/521",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":741,\"name\":\"item-741\"}"
+      },
+      {
+        "path": "/db/741",
+        "status": 200,
+        "pid": "105",
+        "body": "{\"id\":801,\"name\":\"item-801\"}"
+      },
+      {
+        "path": "/db/801",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":161,\"name\":\"item-161\"}"
+      },
+      {
+        "path": "/db/161",
+        "status": 200,
+        "pid": "105",
+        "body": "{\"id\":321,\"name\":\"item-321\"}"
+      },
+      {
+        "path": "/db/321",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":821,\"name\":\"item-821\"}"
+      },
+      {
+        "path": "/db/821",
+        "status": 200,
+        "pid": "105",
+        "body": "{\"id\":961,\"name\":\"item-961\"}"
+      },
+      {
+        "path": "/db/961",
+        "status": 200,
+        "pid": "116",
+        "body": "{\"id\":121,\"name\":\"item-121\"}"
+      }
+    ],
+    "perWorker": {
+      "105": 56552,
+      "116": 171438,
+      "127": 612489
+    },
+    "collected": {
+      "/id/uuid": 15008,
+      "/id/nanoid": 14990,
+      "/id/uuidv4": 15008,
+      "/id/uuidv7": 15008
+    },
+    "duplicates": {
+      "/id/nanoid": 18
+    }
+  },
+  "killed": null,
+  "exit": {
+    "error": "no exit event within 30000 ms"
+  },
+  "serverExit": {
+    "code": 1,
+    "signal": null
+  }
+}

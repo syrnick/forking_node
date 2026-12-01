@@ -1,0 +1,90 @@
+[New LWP 71]
+[New LWP 70]
+[New LWP 69]
+[New LWP 68]
+[New LWP 67]
+[New LWP 66]
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000ffffaff6be74 in epoll_pwait () from /lib/aarch64-linux-gnu/libc.so.6
+  Id   Target Id                                        Frame 
+* 1    Thread 0xffffb0447040 (LWP 60) "node-MainThread" 0x0000ffffaff6be74 in epoll_pwait () from /lib/aarch64-linux-gnu/libc.so.6
+  2    Thread 0xffffa7dde7c0 (LWP 71) "node-V8Worker"   0x0000ffffaff01d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  3    Thread 0xffffa75ce7c0 (LWP 70) "node-V8Worker"   0x0000ffffaff01d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  4    Thread 0xffffa6dbe7c0 (LWP 69) "node-V8Worker"   0x0000ffffaff01d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  5    Thread 0xffffa65ae7c0 (LWP 68) "node-V8Worker"   0x0000ffffaff01d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  6    Thread 0xffffa85ee7c0 (LWP 67) "DelayedTaskSche" 0x0000ffffaff6be74 in epoll_pwait () from /lib/aarch64-linux-gnu/libc.so.6
+  7    Thread 0xffffa8dfe7c0 (LWP 66) "node-MainThread" 0x0000aaaad8cdbbd8 in __sanitizer::FutexWait(__sanitizer::atomic_uint32_t*, unsigned int) ()
+
+Thread 7 (Thread 0xffffa8dfe7c0 (LWP 66) "node-MainThread"):
+#0  0x0000aaaad8cdbbd8 in __sanitizer::FutexWait(__sanitizer::atomic_uint32_t*, unsigned int) ()
+#1  0x0000aaaad8cdd244 in __sanitizer::Semaphore::Wait() ()
+#2  0x0000aaaad8d7a1fc [PAC] in __tsan::BackgroundThread(void*) ()
+#3  0x0000ffffaff0580c [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#4  0x0000ffffaff6b8dc in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 6 (Thread 0xffffa85ee7c0 (LWP 67) "DelayedTaskSche"):
+#0  0x0000ffffaff6be74 in epoll_pwait () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000aaaad8d0e064 in __interceptor_epoll_pwait ()
+#2  0x0000aaaada822820 [PAC] in uv__io_poll (loop=loop@entry=0xffffab4024f0, timeout=timeout@entry=-1) at ../deps/uv/src/unix/linux.c:1451
+#3  0x0000aaaada8052fc in uv_run (loop=0xffffab4024f0, mode=UV_RUN_DEFAULT) at ../deps/uv/src/unix/core.c:460
+#4  0x0000aaaad90738d0 in node::WorkerThreadsTaskRunner::DelayedTaskScheduler::Run() ()
+#5  0x0000aaaad90736e0 [PAC] in node::WorkerThreadsTaskRunner::DelayedTaskScheduler::Start()::{lambda(void*)#1}::__invoke(void*) ()
+#6  0x0000aaaad8d04cfc [PAC] in __tsan_thread_start_func ()
+#7  0x0000ffffaff0580c [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#8  0x0000ffffaff6b8dc in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 5 (Thread 0xffffa65ae7c0 (LWP 68) "node-V8Worker"):
+#0  0x0000ffffaff01d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffffaff049d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaad8d954b4 in __tsan::call_pthread_cancel_with_cleanup(int (*)(void*), void (*)(void*), void*) ()
+#3  0x0000aaaad8d05dc4 [PAC] in __interceptor_pthread_cond_wait ()
+#4  0x0000aaaada81bbb0 [PAC] in uv_cond_wait (cond=0xffffa9803c68, mutex=0x189) at ../deps/uv/src/unix/thread.c:835
+#5  0x0000aaaad906a670 in node::(anonymous namespace)::PlatformWorkerThread(void*) ()
+#6  0x0000aaaad8d04cfc [PAC] in __tsan_thread_start_func ()
+#7  0x0000ffffaff0580c [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#8  0x0000ffffaff6b8dc in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 4 (Thread 0xffffa6dbe7c0 (LWP 69) "node-V8Worker"):
+#0  0x0000ffffaff01d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffffaff049d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaad8d954b4 in __tsan::call_pthread_cancel_with_cleanup(int (*)(void*), void (*)(void*), void*) ()
+#3  0x0000aaaad8d05dc4 [PAC] in __interceptor_pthread_cond_wait ()
+#4  0x0000aaaada81bbb0 [PAC] in uv_cond_wait (cond=0xffffa9803c6c, mutex=0x189) at ../deps/uv/src/unix/thread.c:835
+#5  0x0000aaaad906a670 in node::(anonymous namespace)::PlatformWorkerThread(void*) ()
+#6  0x0000aaaad8d04cfc [PAC] in __tsan_thread_start_func ()
+#7  0x0000ffffaff0580c [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#8  0x0000ffffaff6b8dc in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 3 (Thread 0xffffa75ce7c0 (LWP 70) "node-V8Worker"):
+#0  0x0000ffffaff01d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffffaff049d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaad8d954b4 in __tsan::call_pthread_cancel_with_cleanup(int (*)(void*), void (*)(void*), void*) ()
+#3  0x0000aaaad8d05dc4 [PAC] in __interceptor_pthread_cond_wait ()
+#4  0x0000aaaada81bbb0 [PAC] in uv_cond_wait (cond=0xffffa9803c68, mutex=0x189) at ../deps/uv/src/unix/thread.c:835
+#5  0x0000aaaad906a670 in node::(anonymous namespace)::PlatformWorkerThread(void*) ()
+#6  0x0000aaaad8d04cfc [PAC] in __tsan_thread_start_func ()
+#7  0x0000ffffaff0580c [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#8  0x0000ffffaff6b8dc in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 2 (Thread 0xffffa7dde7c0 (LWP 71) "node-V8Worker"):
+#0  0x0000ffffaff01d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffffaff049d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaad8d954b4 in __tsan::call_pthread_cancel_with_cleanup(int (*)(void*), void (*)(void*), void*) ()
+#3  0x0000aaaad8d05dc4 [PAC] in __interceptor_pthread_cond_wait ()
+#4  0x0000aaaada81bbb0 [PAC] in uv_cond_wait (cond=0xffffa9803c68, mutex=0x189) at ../deps/uv/src/unix/thread.c:835
+#5  0x0000aaaad906a670 in node::(anonymous namespace)::PlatformWorkerThread(void*) ()
+#6  0x0000aaaad8d04cfc [PAC] in __tsan_thread_start_func ()
+#7  0x0000ffffaff0580c [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#8  0x0000ffffaff6b8dc in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 1 (Thread 0xffffb0447040 (LWP 60) "node-MainThread"):
+#0  0x0000ffffaff6be74 in epoll_pwait () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000aaaad8d0e064 in __interceptor_epoll_pwait ()
+#2  0x0000aaaada822820 [PAC] in uv__io_poll (loop=loop@entry=0xaaaae1e7dbb0 <default_loop_struct>, timeout=timeout@entry=25596) at ../deps/uv/src/unix/linux.c:1451
+#3  0x0000aaaada8052fc in uv_run (loop=0xaaaae1e7dbb0 <default_loop_struct>, mode=UV_RUN_DEFAULT) at ../deps/uv/src/unix/core.c:460
+#4  0x0000aaaad8d9aa14 in node::SpinEventLoopInternal(node::Environment*) ()
+#5  0x0000aaaad8ffb1b4 [PAC] in node::NodeMainInstance::Run() ()
+#6  0x0000aaaad8ee1654 [PAC] in node::Start(int, char**) ()
+#7  0x0000aaaadae4af48 [PAC] in main ()
+[Inferior 1 (process 60) detached]

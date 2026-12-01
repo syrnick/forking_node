@@ -1,0 +1,157 @@
+From 198a303b7cfde7cff9617738655113cd86f237a8 Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Sat, 21 Nov 2026 00:39:40 -0800
+Subject: [PATCH 14/15] fork: add a 'close' event to ForkedChild
+
+A child that writes its result to the channel and exits at once can be
+reaped before the parent has read that data, so 'exit' can arrive before
+the channel's last bytes. 'close' waits for both, like ChildProcess's
+'close' for its stdio. Found by the A3 job runner, which lost about 3%
+of short jobs' results when it read them on 'exit'.
+
+In a new child, the listeners the parent registered on inherited
+ForkedChild objects and their channels are removed before those
+channels are destroyed, so none of them run in the child.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ doc/api/fork.md                  | 10 ++++++++++
+ lib/internal/fork.js             | 28 ++++++++++++++++++++++++++-
+ test/parallel/test-fork-child.js | 33 ++++++++++++++++++++++++++++++++
+ 3 files changed, 70 insertions(+), 1 deletion(-)
+
+diff --git a/doc/api/fork.md b/doc/api/fork.md
+index d7580490..c6564b8e 100644
+--- a/doc/api/fork.md
++++ b/doc/api/fork.md
+@@ -158,6 +158,16 @@ event loop alive unless it is `unref()`'d.
+ Both are `null` if the child was reaped by someone else (for example with
+ `SIGCHLD` set to be ignored) and its status was lost.
+ 
++### Event: `'close'`
++
++* `code` {number|null}
++* `signal` {string|null}
++
++Emitted after `'exit'` once the child's [`child.channel`][], if any, has
++closed. A child that writes its result to the channel and exits at once can
++be reaped before the parent has read that data: wait for `'close'`, not
++`'exit'`, to read everything the child sent.
++
+ ### `child.pid`
+ 
+ * {integer}
+diff --git a/lib/internal/fork.js b/lib/internal/fork.js
+index 801b797f..8622a91f 100644
+--- a/lib/internal/fork.js
++++ b/lib/internal/fork.js
+@@ -61,6 +61,8 @@ for (const { 0: name, 1: num } of ObjectEntries(signals)) {
+ 
+ const kRefed = Symbol('kRefed');
+ const kExited = Symbol('kExited');
++const kChannelOpen = Symbol('kChannelOpen');
++const kMaybeClose = Symbol('kMaybeClose');
+ 
+ // Live children created by fork(), by pid. A SIGCHLD watcher reaps them
+ // with waitpid(pid) (never waitpid(-1)), so child_process is unaffected.
+@@ -87,11 +89,13 @@ function reapChildren() {
+       // UV_ECHILD: reaped by someone else (waitpid(-1) in an addon, or
+       // SIGCHLD set to SIG_IGN). The status is lost.
+       child.emit('exit', null, null);
++      child[kMaybeClose]();
+       continue;
+     }
+     child.exitCode = r[1] === 0 ? r[0] : null;
+     child.signalCode = r[1] === 0 ? null : (signalNames.get(r[1]) ?? null);
+     child.emit('exit', child.exitCode, child.signalCode);
++    child[kMaybeClose]();
+   }
+   updateWatcherRef();
+ }
+@@ -121,6 +125,22 @@ class ForkedChild extends EventEmitter {
+     this.signalCode = null;
+     this[kRefed] = true;
+     this[kExited] = false;
++    // 'exit' can come before the channel's last data has been read (the
++    // child writes and exits at once). 'close' waits for both, like
++    // ChildProcess's 'close' for its stdio.
++    this[kChannelOpen] = channel !== null;
++    if (channel !== null) {
++      channel.once('close', () => {
++        this[kChannelOpen] = false;
++        this[kMaybeClose]();
++      });
++    }
++  }
++
++  [kMaybeClose]() {
++    if (this[kExited] && !this[kChannelOpen]) {
++      this.emit('close', this.exitCode, this.signalCode);
++    }
+   }
+ 
+   // Sends a signal unless the child has already been reaped (its pid may
+@@ -157,8 +177,14 @@ class ForkedChild extends EventEmitter {
+ let parentChannel = null;
+ function dropInheritedChildren() {
+   for (const child of children.values()) {
++    // The parent's listeners on these objects must not run in the child.
++    child.removeAllListeners();
+     child[kExited] = true;
+-    child.channel?.destroy();
++    if (child.channel !== null) {
++      child.channel.removeAllListeners();
++      child.channel.on('error', () => {});
++      child.channel.destroy();
++    }
+   }
+   children.clear();
+   refedChildren = 0;
+diff --git a/test/parallel/test-fork-child.js b/test/parallel/test-fork-child.js
+index 4aa59e59..956e4eac 100644
+--- a/test/parallel/test-fork-child.js
++++ b/test/parallel/test-fork-child.js
+@@ -81,6 +81,39 @@ function childExit(code) {
+     assert.deepStrictEqual(await once(child, 'exit'), [0, null]);
+   }
+ 
++  // 'close' comes after both the exit and the channel's last data: a child
++  // that writes and exits at once loses nothing, 'exit' may come first.
++  {
++    const payload = 'x'.repeat(1 << 16);
++    const runs = [];
++    for (let i = 0; i < 20; i++) {
++      const child = fork({ channel: true, gc: false });
++      if (child === 0) {
++        const { parentChannel } = require('node:fork');
++        parentChannel.end(`${i}:${payload}`, () => childExit(0));
++        return;
++      }
++      let got = '';
++      child.channel.setEncoding('utf8');
++      child.channel.on('data', (d) => (got += d));
++      runs.push(once(child, 'close').then(([code]) => {
++        assert.strictEqual(code, 0);
++        assert.strictEqual(got, `${i}:${payload}`);
++      }));
++    }
++    await Promise.all(runs);
++  }
++
++  // Without a channel, 'close' follows 'exit'.
++  {
++    const child = fork({ gc: false });
++    if (child === 0) childExit(5);
++    const events = [];
++    child.on('exit', () => events.push('exit'));
++    await once(child, 'close');
++    assert.deepStrictEqual(events, ['exit']);
++  }
++
+   // A child doesn't hold its siblings' channels: the first child sees EOF
+   // as soon as the parent closes its end, although a second child was
+   // forked while the first channel was open.
+-- 
+2.51.0
+

@@ -1,0 +1,15 @@
+// Prisma 6 default: prisma-client-js with the Rust query engine loaded as a
+// Node-API library.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model items {
+  id   Int    @id
+  name String
+}

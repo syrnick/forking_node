@@ -1,0 +1,69 @@
+{
+  "mode": "storm",
+  "forkImpl": "api",
+  "forkGc": false,
+  "node": "v26.13.1",
+  "arch": "arm64",
+  "app": "big",
+  "execArgv": [
+    "--expose-gc",
+    "--allow-natives-syntax",
+    "--experimental-fork",
+    "--expose-internals",
+    "--no-warnings"
+  ],
+  "runs": 10000,
+  "parallel": 4,
+  "seconds": 3334,
+  "failures": 1,
+  "failureSamples": [
+    {
+      "at": 580,
+      "error": "master state drift",
+      "base": {
+        "threads": "DelayedTaskSche,node-MainThread,node-V8Worker,node-V8Worker,node-V8Worker,node-V8Worker",
+        "fds": 20,
+        "rssMB": 152.953125
+      },
+      "now": {
+        "threads": "DelayedTaskSche,node-MainThread,node-V8Worker,node-V8Worker,node-V8Worker,node-V8Worker",
+        "fds": 21,
+        "children": 0
+      }
+    }
+  ],
+  "turbofanChildren": 10000,
+  "distinctMathRandom": 10000,
+  "leakChecks": 2500,
+  "masterBaseline": {
+    "threads": "DelayedTaskSche,node-MainThread,node-V8Worker,node-V8Worker,node-V8Worker,node-V8Worker",
+    "fds": 20,
+    "rssMB": 152.953125
+  },
+  "masterEnd": {
+    "threads": "DelayedTaskSche,node-MainThread,node-V8Worker,node-V8Worker,node-V8Worker,node-V8Worker",
+    "fds": 20,
+    "children": 0,
+    "rssMB": 142.26171875
+  },
+  "forkCallMs": {
+    "n": 10000,
+    "min": 0.82,
+    "p10": 1.04,
+    "median": 1.31,
+    "p90": 2.18,
+    "max": 13.61
+  },
+  "forkPauseMs": {
+    "n": 10000,
+    "min": 0.75,
+    "p10": 0.96,
+    "median": 1.22,
+    "p90": 2.08,
+    "max": 13.45
+  },
+  "forkLog": {
+    "attempts": 10000,
+    "refusals": {}
+  }
+}

@@ -1,0 +1,294 @@
+{
+  "app": "prisma6",
+  "mode": "fork-hooks",
+  "accept": "shared",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/build/node-v26.13.1/out/Release/node",
+  "serverCpus": "0-3",
+  "ready": {
+    "event": "ready",
+    "mode": "fork-hooks",
+    "accept": "shared",
+    "port": 27905,
+    "bootMs": 130.22,
+    "loadMs": 71.52,
+    "workers": [
+      {
+        "pid": 207,
+        "forkCallMs": 3.9,
+        "forkToListeningMs": 56.81
+      },
+      {
+        "pid": 222,
+        "forkCallMs": 4.61,
+        "forkToListeningMs": 52.8
+      },
+      {
+        "pid": 237,
+        "forkCallMs": 5.73,
+        "forkToListeningMs": 49.91
+      },
+      {
+        "pid": 260,
+        "forkCallMs": 6.72,
+        "forkToListeningMs": 44.01
+      }
+    ],
+    "atMs": 143
+  },
+  "warmup": {
+    "rps": 35675,
+    "ok": 356751,
+    "errors": 0,
+    "invalid": 0
+  },
+  "load": {
+    "loadgens": 6,
+    "concurrency": 66,
+    "keepAlive": true,
+    "seconds": 30,
+    "requests": 1228924,
+    "ok": 1228924,
+    "rps": 40964,
+    "latencyMs": {
+      "p50": 1.49,
+      "p90": 2.48,
+      "p99": 6.76,
+      "max": 18.83
+    },
+    "errors": 0,
+    "errorSamples": [],
+    "invalid": 0,
+    "invalidSamples": [],
+    "perWorker": {
+      "207": 297303,
+      "222": 304289,
+      "237": 314454,
+      "260": 312878
+    },
+    "collected": {
+      "/id/uuidv4": 21947,
+      "/id/uuidv7": 21946,
+      "/id/nanoid": 21946,
+      "/id/uuid": 21946
+    },
+    "duplicates": {}
+  },
+  "serverCpu": {
+    "perProcessMs": {
+      "master": 20,
+      "worker0": 29840,
+      "worker1": 29890,
+      "worker2": 30120,
+      "worker3": 30050
+    },
+    "totalMs": 119920,
+    "cores": 4,
+    "usPerRequest": 98
+  },
+  "memory": {
+    "idle": {
+      "procs": {
+        "master": {
+          "pid": 201,
+          "rssMB": 73.7,
+          "pssMB": 35.1,
+          "pssAnonMB": 9.4,
+          "pssFileMB": 25.7,
+          "privateMB": 23,
+          "sharedMB": 50.7
+        },
+        "worker0": {
+          "pid": 207,
+          "rssMB": 63,
+          "pssMB": 23.2,
+          "pssAnonMB": 15.6,
+          "pssFileMB": 7.6,
+          "privateMB": 12.5,
+          "sharedMB": 50.5
+        },
+        "worker1": {
+          "pid": 222,
+          "rssMB": 68.6,
+          "pssMB": 24.5,
+          "pssAnonMB": 15.6,
+          "pssFileMB": 8.9,
+          "privateMB": 12.5,
+          "sharedMB": 56.1
+        },
+        "worker2": {
+          "pid": 237,
+          "rssMB": 68.8,
+          "pssMB": 24.7,
+          "pssAnonMB": 15.6,
+          "pssFileMB": 9,
+          "privateMB": 12.5,
+          "sharedMB": 56.3
+        },
+        "worker3": {
+          "pid": 260,
+          "rssMB": 69.4,
+          "pssMB": 23.2,
+          "pssAnonMB": 13.3,
+          "pssFileMB": 10,
+          "privateMB": 9,
+          "sharedMB": 60.4
+        }
+      },
+      "totalPssMB": 130.7,
+      "workerPssMB": 95.6,
+      "meanWorkerPssMB": 23.9,
+      "meanWorkerPrivateMB": 11.6
+    },
+    "warm": {
+      "procs": {
+        "master": {
+          "pid": 201,
+          "rssMB": 73.7,
+          "pssMB": 40.4,
+          "pssAnonMB": 17.8,
+          "pssFileMB": 22.6,
+          "privateMB": 31.7,
+          "sharedMB": 42.1
+        },
+        "worker0": {
+          "pid": 207,
+          "rssMB": 177,
+          "pssMB": 134,
+          "pssAnonMB": 124,
+          "pssFileMB": 10,
+          "privateMB": 122.5,
+          "sharedMB": 54.5
+        },
+        "worker1": {
+          "pid": 222,
+          "rssMB": 172.7,
+          "pssMB": 129.6,
+          "pssAnonMB": 119.5,
+          "pssFileMB": 10,
+          "privateMB": 118,
+          "sharedMB": 54.8
+        },
+        "worker2": {
+          "pid": 237,
+          "rssMB": 172.7,
+          "pssMB": 129.4,
+          "pssAnonMB": 119.2,
+          "pssFileMB": 10.2,
+          "privateMB": 117.7,
+          "sharedMB": 55
+        },
+        "worker3": {
+          "pid": 260,
+          "rssMB": 170.4,
+          "pssMB": 127.5,
+          "pssAnonMB": 116.6,
+          "pssFileMB": 10.9,
+          "privateMB": 115.9,
+          "sharedMB": 54.4
+        }
+      },
+      "totalPssMB": 560.9,
+      "workerPssMB": 520.5,
+      "meanWorkerPssMB": 130.1,
+      "meanWorkerPrivateMB": 118.5
+    },
+    "loaded": {
+      "procs": {
+        "master": {
+          "pid": 201,
+          "rssMB": 73.8,
+          "pssMB": 40.5,
+          "pssAnonMB": 17.9,
+          "pssFileMB": 22.6,
+          "privateMB": 31.8,
+          "sharedMB": 42
+        },
+        "worker0": {
+          "pid": 207,
+          "rssMB": 168.8,
+          "pssMB": 125.7,
+          "pssAnonMB": 115.6,
+          "pssFileMB": 10.1,
+          "privateMB": 114.1,
+          "sharedMB": 54.6
+        },
+        "worker1": {
+          "pid": 222,
+          "rssMB": 172.7,
+          "pssMB": 129.5,
+          "pssAnonMB": 119.4,
+          "pssFileMB": 10.1,
+          "privateMB": 117.8,
+          "sharedMB": 54.9
+        },
+        "worker2": {
+          "pid": 237,
+          "rssMB": 175.9,
+          "pssMB": 132.5,
+          "pssAnonMB": 122.3,
+          "pssFileMB": 10.2,
+          "privateMB": 120.7,
+          "sharedMB": 55.1
+        },
+        "worker3": {
+          "pid": 260,
+          "rssMB": 172.6,
+          "pssMB": 129.7,
+          "pssAnonMB": 118.7,
+          "pssFileMB": 10.9,
+          "privateMB": 118.1,
+          "sharedMB": 54.6
+        }
+      },
+      "totalPssMB": 557.9,
+      "workerPssMB": 517.4,
+      "meanWorkerPssMB": 129.4,
+      "meanWorkerPrivateMB": 117.7
+    }
+  },
+  "killed": null,
+  "exit": {
+    "event": "exit",
+    "mode": "fork-hooks",
+    "workers": [
+      {
+        "pid": 207,
+        "forkCallMs": 3.9,
+        "forkToListeningMs": 56.81,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 222,
+        "forkCallMs": 4.61,
+        "forkToListeningMs": 52.8,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 237,
+        "forkCallMs": 5.73,
+        "forkToListeningMs": 49.91,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 260,
+        "forkCallMs": 6.72,
+        "forkToListeningMs": 44.01,
+        "exitCode": 0,
+        "signal": null
+      }
+    ],
+    "idSamples": 4,
+    "idDuplicates": {},
+    "masterTimerFirings": 410,
+    "atMs": 41601
+  },
+  "serverExit": {
+    "code": 0,
+    "signal": null
+  }
+}

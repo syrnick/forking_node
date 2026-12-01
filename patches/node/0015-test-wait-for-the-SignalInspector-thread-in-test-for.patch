@@ -1,0 +1,49 @@
+From 3c666f8d031a57ad502acf44651e9594767c16a4 Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Sat, 21 Nov 2026 01:43:56 -0800
+Subject: [PATCH 15/15] test: wait for the SignalInspector thread in
+ test-fork-module
+
+The inspector's signal thread names itself once it runs, which on a busy
+two-core machine can be after the check: 3 of 20 runs failed on
+linux/x64. Look for it for up to 5 s (and for 500 ms when it must be
+absent).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ test/parallel/test-fork-module.js | 16 ++++++++++++----
+ 1 file changed, 12 insertions(+), 4 deletions(-)
+
+diff --git a/test/parallel/test-fork-module.js b/test/parallel/test-fork-module.js
+index 167f0080..03989108 100644
+--- a/test/parallel/test-fork-module.js
++++ b/test/parallel/test-fork-module.js
+@@ -23,12 +23,20 @@ spawnSyncAndAssert(process.execPath, [
+ ], { status: 0, stderr: /ExperimentalWarning: node:fork is an experimental feature/ });
+ 
+ if (process.platform === 'linux' && process.features.inspector) {
+-  const list = `require('internal/test/binding').internalBinding('fork').threads()
+-                 .some((t) => t.endsWith(':SignalInspector'))`;
++  // The thread names itself once it runs, which can be after startup on a
++  // busy machine: look for it for up to `ms` milliseconds.
++  const list = (ms) => `{
++    const has = () => require('internal/test/binding').internalBinding('fork')
++      .threads().some((t) => t.endsWith(':SignalInspector'));
++    const t = Date.now();
++    let found = has();
++    while (!found && Date.now() - t < ${ms}) found = has();
++    found;
++  }`;
+   spawnSyncAndAssert(process.execPath, [
+-    '--expose-internals', '--no-warnings', '-p', list,
++    '--expose-internals', '--no-warnings', '-p', list(5000),
+   ], { status: 0, stdout: /^true$/m });
+   spawnSyncAndAssert(process.execPath, [
+-    '--experimental-fork', '--expose-internals', '--no-warnings', '-p', list,
++    '--experimental-fork', '--expose-internals', '--no-warnings', '-p', list(500),
+   ], { status: 0, stdout: /^false$/m });
+ }
+-- 
+2.51.0
+

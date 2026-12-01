@@ -1,0 +1,646 @@
+{
+  "mode": "correctness",
+  "node": "v26.13.1",
+  "v8": "14.6.202.34-node.40",
+  "uv": "1.52.1",
+  "arch": "arm64",
+  "execArgv": [
+    "--expose-gc",
+    "--allow-natives-syntax",
+    "--single-threaded"
+  ],
+  "children": 10,
+  "gcs": 1000,
+  "exitMode": "natural",
+  "app": "big",
+  "masterThreadsBeforeControl": [
+    "527:node-MainThread",
+    "528:DelayedTaskSche",
+    "529:node-V8Worker",
+    "530:node-V8Worker",
+    "531:node-V8Worker",
+    "532:node-V8Worker",
+    "533:SignalInspector"
+  ],
+  "control": {
+    "pid": 527,
+    "threadsAtStart": [
+      "527:node-MainThread",
+      "528:DelayedTaskSche",
+      "529:node-V8Worker",
+      "530:node-V8Worker",
+      "531:node-V8Worker",
+      "532:node-V8Worker",
+      "533:SignalInspector"
+    ],
+    "gc": {
+      "requested": {
+        "major": 750,
+        "minor": 250
+      },
+      "observed": {
+        "minor": 250,
+        "major": 750,
+        "other": 0
+      },
+      "ms": 27704,
+      "graphIntact": true,
+      "survivorsIntact": true,
+      "heapUsedMB": 66
+    },
+    "jit": {
+      "natural": {
+        "reached": true,
+        "ms": 1,
+        "calls": 2000,
+        "seen": {
+          "turbofan": 1
+        },
+        "maglevSeen": false
+      },
+      "deopt": {
+        "deoptimized": true,
+        "reoptimized": true,
+        "ms": 1
+      },
+      "forced": {
+        "turbofan": true,
+        "status": 41
+      }
+    },
+    "io": {
+      "fsReadOk": true,
+      "pbkdf2Ok": true,
+      "zlibOk": true,
+      "dnsLookup": "::1",
+      "timer20msTook": 21,
+      "promiseOk": true
+    },
+    "random": {
+      "math": 0.5987899613629131,
+      "bytes": "d79fe4da508a6847",
+      "uuid": "ccccc224-bfde-4e33-86de-73e6d29dc7ee"
+    },
+    "threadsAtEnd": [
+      "527:node-MainThread",
+      "528:DelayedTaskSche",
+      "529:node-V8Worker",
+      "530:node-V8Worker",
+      "531:node-V8Worker",
+      "532:node-V8Worker",
+      "533:SignalInspector",
+      "534:libuv-worker",
+      "535:libuv-worker",
+      "536:libuv-worker",
+      "537:libuv-worker"
+    ],
+    "totalMs": 27804
+  },
+  "masterThreadsAtFork": [
+    "527:node-MainThread",
+    "528:DelayedTaskSche",
+    "529:node-V8Worker",
+    "530:node-V8Worker",
+    "531:node-V8Worker",
+    "532:node-V8Worker",
+    "533:SignalInspector",
+    "534:libuv-worker",
+    "535:libuv-worker",
+    "536:libuv-worker",
+    "537:libuv-worker"
+  ],
+  "results": [
+    {
+      "i": 0,
+      "pid": 538,
+      "forkMs": 1.57,
+      "served": 50,
+      "selftest": {
+        "pid": 538,
+        "threadsAtStart": [
+          "538:node-MainThread"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 27445,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 65
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 2000,
+            "seen": {
+              "turbofan": 1
+            },
+            "maglevSeen": false
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 22,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.40358103571587856,
+          "bytes": "39e3073d2c5675e0",
+          "uuid": "c2f03bad-9168-4d88-806c-80b6bc318ca3"
+        },
+        "threadsAtEnd": [
+          "538:node-MainThread",
+          "539:libuv-worker",
+          "540:libuv-worker",
+          "541:libuv-worker",
+          "542:libuv-worker"
+        ],
+        "totalMs": 27540,
+        "stalePidBeforeFix": 527
+      },
+      "exit": {
+        "exited": false,
+        "hang": true,
+        "ms": 10141,
+        "dump": "/spike/results/hang-natural-0-538.txt"
+      },
+      "pass": false
+    },
+    {
+      "i": 1,
+      "pid": 554,
+      "forkMs": 2.13,
+      "served": 50,
+      "selftest": {
+        "pid": 554,
+        "threadsAtStart": [
+          "554:node-MainThread"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 27666,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 66
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 2000,
+            "seen": {
+              "turbofan": 1
+            },
+            "maglevSeen": false
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 20,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.40358103571587856,
+          "bytes": "c6d504520d7542d4",
+          "uuid": "c2f03bad-9168-4d88-806c-80b6bc318ca3"
+        },
+        "threadsAtEnd": [
+          "554:node-MainThread",
+          "555:libuv-worker",
+          "556:libuv-worker",
+          "557:libuv-worker",
+          "558:libuv-worker"
+        ],
+        "totalMs": 27757,
+        "stalePidBeforeFix": 527
+      },
+      "exit": {
+        "exited": false,
+        "hang": true,
+        "ms": 10155,
+        "dump": "/spike/results/hang-natural-1-554.txt"
+      },
+      "pass": false
+    },
+    {
+      "i": 2,
+      "pid": 570,
+      "forkMs": 2.02,
+      "served": 50,
+      "selftest": {
+        "pid": 570,
+        "threadsAtStart": [
+          "570:node-MainThread"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 27632,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 66
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 2000,
+            "seen": {
+              "turbofan": 1
+            },
+            "maglevSeen": false
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.40358103571587856,
+          "bytes": "7d2a0a3a0ff80740",
+          "uuid": "c2f03bad-9168-4d88-806c-80b6bc318ca3"
+        },
+        "threadsAtEnd": [
+          "570:node-MainThread",
+          "571:libuv-worker",
+          "572:libuv-worker",
+          "573:libuv-worker",
+          "574:libuv-worker"
+        ],
+        "totalMs": 27722,
+        "stalePidBeforeFix": 527
+      },
+      "exit": {
+        "exited": false,
+        "hang": true,
+        "ms": 10146,
+        "dump": "/spike/results/hang-natural-2-570.txt"
+      },
+      "pass": false
+    },
+    {
+      "i": 3,
+      "pid": 586,
+      "forkMs": 1.72,
+      "served": 50,
+      "error": "timeout after 120000ms on /selftest",
+      "exit": {
+        "exited": false,
+        "hang": true,
+        "ms": 10139,
+        "dump": "/spike/results/hang-natural-3-586.txt"
+      },
+      "pass": false
+    },
+    {
+      "i": 4,
+      "pid": 598,
+      "forkMs": 0.92,
+      "served": 50,
+      "selftest": {
+        "pid": 598,
+        "threadsAtStart": [
+          "598:node-MainThread"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 27319,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 66
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 2000,
+            "seen": {
+              "turbofan": 1
+            },
+            "maglevSeen": false
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.40358103571587856,
+          "bytes": "d3a206836aff4a01",
+          "uuid": "c2f03bad-9168-4d88-806c-80b6bc318ca3"
+        },
+        "threadsAtEnd": [
+          "598:node-MainThread",
+          "599:libuv-worker",
+          "600:libuv-worker",
+          "601:libuv-worker",
+          "602:libuv-worker"
+        ],
+        "totalMs": 27412,
+        "stalePidBeforeFix": 527
+      },
+      "exit": {
+        "exited": false,
+        "hang": true,
+        "ms": 10145,
+        "dump": "/spike/results/hang-natural-4-598.txt"
+      },
+      "pass": false
+    },
+    {
+      "i": 5,
+      "pid": 614,
+      "forkMs": 1.66,
+      "served": 50,
+      "selftest": {
+        "pid": 614,
+        "threadsAtStart": [
+          "614:node-MainThread"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 27475,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 66
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 2000,
+            "seen": {
+              "turbofan": 1
+            },
+            "maglevSeen": false
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.40358103571587856,
+          "bytes": "2a32587e5d2fbd53",
+          "uuid": "c2f03bad-9168-4d88-806c-80b6bc318ca3"
+        },
+        "threadsAtEnd": [
+          "614:node-MainThread",
+          "615:libuv-worker",
+          "616:libuv-worker",
+          "617:libuv-worker",
+          "618:libuv-worker"
+        ],
+        "totalMs": 27568,
+        "stalePidBeforeFix": 527
+      },
+      "exit": {
+        "exited": false,
+        "hang": true,
+        "ms": 10152,
+        "dump": "/spike/results/hang-natural-5-614.txt"
+      },
+      "pass": false
+    },
+    {
+      "i": 6,
+      "pid": 630,
+      "forkMs": 1.65,
+      "served": 50,
+      "selftest": {
+        "pid": 630,
+        "threadsAtStart": [
+          "630:node-MainThread"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 27816,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 66
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 2000,
+            "seen": {
+              "turbofan": 1
+            },
+            "maglevSeen": false
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.40358103571587856,
+          "bytes": "fb64c770997b9774",
+          "uuid": "c2f03bad-9168-4d88-806c-80b6bc318ca3"
+        },
+        "threadsAtEnd": [
+          "630:node-MainThread",
+          "631:libuv-worker",
+          "632:libuv-worker",
+          "633:libuv-worker",
+          "634:libuv-worker"
+        ],
+        "totalMs": 27909,
+        "stalePidBeforeFix": 527
+      },
+      "exit": {
+        "exited": false,
+        "hang": true,
+        "ms": 10146,
+        "dump": "/spike/results/hang-natural-6-630.txt"
+      },
+      "pass": false
+    },
+    {
+      "i": 7,
+      "pid": 646,
+      "forkMs": 1.81,
+      "served": 50,
+      "error": "timeout after 120000ms on /selftest",
+      "exit": {
+        "exited": false,
+        "hang": true,
+        "ms": 10148,
+        "dump": "/spike/results/hang-natural-7-646.txt"
+      },
+      "pass": false
+    },
+    {
+      "i": 8,
+      "pid": 658,
+      "forkMs": 0.91,
+      "served": 50,
+      "error": "timeout after 120000ms on /selftest",
+      "exit": {
+        "exited": false,
+        "hang": true,
+        "ms": 10148,
+        "dump": "/spike/results/hang-natural-8-658.txt"
+      },
+      "pass": false
+    },
+    {
+      "i": 9,
+      "pid": 670,
+      "forkMs": 0.97,
+      "served": 50,
+      "error": "timeout after 120000ms on /selftest",
+      "exit": {
+        "exited": false,
+        "hang": true,
+        "ms": 10146,
+        "dump": "/spike/results/hang-natural-9-670.txt"
+      },
+      "pass": false
+    }
+  ],
+  "masterThreadsAtEnd": [
+    "527:node-MainThread",
+    "528:DelayedTaskSche",
+    "529:node-V8Worker",
+    "530:node-V8Worker",
+    "531:node-V8Worker",
+    "532:node-V8Worker",
+    "533:SignalInspector",
+    "534:libuv-worker",
+    "535:libuv-worker",
+    "536:libuv-worker",
+    "537:libuv-worker"
+  ],
+  "summary": {
+    "pass": 0,
+    "fail": 10,
+    "hangs": 10,
+    "distinctMathRandom": 2,
+    "distinctRandomBytes": 7
+  }
+}

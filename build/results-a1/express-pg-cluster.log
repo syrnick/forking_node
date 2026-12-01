@@ -1,0 +1,100 @@
+{
+  "app": "express-pg",
+  "mode": "cluster",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/stock/node-v26.13.1-linux-arm64/bin/node",
+  "ready": {
+    "event": "ready",
+    "mode": "cluster",
+    "port": 30818,
+    "bootMs": 234.5,
+    "workers": [
+      {
+        "pid": 26,
+        "forkToListeningMs": 232.48
+      },
+      {
+        "pid": 27,
+        "forkToListeningMs": 222.84
+      },
+      {
+        "pid": 33,
+        "forkToListeningMs": 215.4
+      },
+      {
+        "pid": 34,
+        "forkToListeningMs": 206.91
+      }
+    ],
+    "atMs": 262
+  },
+  "load": {
+    "concurrency": 32,
+    "seconds": 20,
+    "requests": 1011731,
+    "ok": 1011731,
+    "rps": 50583,
+    "latencyMs": {
+      "p50": 0.54,
+      "p90": 1.02,
+      "p99": 1.25,
+      "max": 24.54
+    },
+    "errors": 0,
+    "errorSamples": [],
+    "invalid": 0,
+    "invalidSamples": [],
+    "perWorker": {
+      "26": 205677,
+      "27": 299869,
+      "33": 237751,
+      "34": 268434
+    },
+    "collected": {
+      "/id/uuid": 18066,
+      "/id/uuidv7": 18066,
+      "/id/nanoid": 18066,
+      "/id/uuidv4": 18066
+    },
+    "duplicates": {}
+  },
+  "killed": null,
+  "exit": {
+    "event": "exit",
+    "mode": "cluster",
+    "workers": [
+      {
+        "pid": 26,
+        "forkToListeningMs": 232.48,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 27,
+        "forkToListeningMs": 222.84,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 33,
+        "forkToListeningMs": 215.4,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 34,
+        "forkToListeningMs": 206.91,
+        "exitCode": 0,
+        "signal": null
+      }
+    ],
+    "idSamples": 4,
+    "idDuplicates": {},
+    "atMs": 20571
+  },
+  "serverExit": {
+    "code": 0,
+    "signal": null
+  }
+}

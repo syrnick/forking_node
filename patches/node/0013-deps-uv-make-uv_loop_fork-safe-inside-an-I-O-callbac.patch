@@ -1,0 +1,151 @@
+From de1ae5afec16a6158eef374e192bd802f5337ff0 Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Sat, 21 Nov 2026 00:39:40 -0800
+Subject: [PATCH 13/15] deps: uv: make uv_loop_fork() safe inside an I/O
+ callback
+
+Backport of the libuv change in patches/libuv/0002. A fork from inside
+an I/O callback (where nearly all JavaScript runs) left the child's
+uv__io_poll() frame dispatching the parent's epoll batch with the
+parent's epoll fd, whose number the restarted platform scheduler's epoll
+instance could take. The stale EPOLL_CTL_DEL then removed the
+scheduler's wakeup fd, and the child hung at exit in
+NodePlatform::Shutdown() (about one fork in a few thousand in the A3 job
+runner; test-fork-in-io-callback hung every run before this change).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ deps/uv/src/unix/linux.c                  | 43 +++++++++++++++++++----
+ test/parallel/test-fork-in-io-callback.js | 42 ++++++++++++++++++++++
+ 2 files changed, 79 insertions(+), 6 deletions(-)
+ create mode 100644 test/parallel/test-fork-in-io-callback.js
+
+diff --git a/deps/uv/src/unix/linux.c b/deps/uv/src/unix/linux.c
+index 11096488..59b00af2 100644
+--- a/deps/uv/src/unix/linux.c
++++ b/deps/uv/src/unix/linux.c
+@@ -654,9 +654,37 @@ int uv__platform_loop_init(uv_loop_t* loop) {
+ }
+ 
+ 
++struct uv__invalidate {
++  struct epoll_event (*prep)[256];
++  struct epoll_event* events;
++  int nfds;
++  /* Set by uv__io_fork() when uv_loop_fork() runs inside a callback that
++   * uv__io_poll() is dispatching (a fork from inside the event loop). */
++  int forked;
++};
++
+ int uv__io_fork(uv_loop_t* loop) {
+-  int err;
++  uv__loop_internal_fields_t* lfields;
++  struct uv__invalidate* inv;
+   struct watcher_list* root;
++  int err;
++  int i;
++
++  /* Forked from inside a callback that uv__io_poll() is dispatching: the
++   * rest of its event batch came from the parent's epoll instance, and its
++   * stack frame holds the parent's epoll fd, which is about to be closed and
++   * whose number can be reused (by an epoll instance another thread creates,
++   * for example). Drop the remaining events and make uv__io_poll() return as
++   * soon as the callback does; the watchers are re-armed on the new epoll
++   * instance in the next loop iteration.
++   */
++  lfields = uv__get_internal_fields(loop);
++  inv = lfields->inv;
++  if (inv != NULL) {
++    for (i = 0; i < inv->nfds; i++)
++      inv->events[i].data.fd = -1;
++    inv->forked = 1;
++  }
+ 
+   root = uv__inotify_watchers(loop)->rbh_root;
+ 
+@@ -689,11 +717,6 @@ void uv__platform_loop_delete(uv_loop_t* loop) {
+ }
+ 
+ 
+-struct uv__invalidate {
+-  struct epoll_event (*prep)[256];
+-  struct epoll_event* events;
+-  int nfds;
+-};
+ 
+ 
+ void uv__platform_invalidate_fd(uv_loop_t* loop, int fd) {
+@@ -1434,6 +1457,7 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
+   inv.events = events;
+   inv.prep = &prep;
+   inv.nfds = -1;
++  inv.forked = 0;
+ 
+   for (;;) {
+     if (loop->nfds == 0)
+@@ -1550,6 +1574,13 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
+       }
+     }
+ 
++    /* uv_loop_fork() ran in a callback: epollfd and the signal and io_uring
++     * state of this batch belong to the parent. */
++    if (inv.forked) {
++      lfields->inv = NULL;
++      return;
++    }
++
+     uv__metrics_inc_events(loop, nevents);
+     if (reset_timeout != 0) {
+       timeout = user_timeout;
+diff --git a/test/parallel/test-fork-in-io-callback.js b/test/parallel/test-fork-in-io-callback.js
+new file mode 100644
+index 00000000..85961145
+--- /dev/null
++++ b/test/parallel/test-fork-in-io-callback.js
+@@ -0,0 +1,42 @@
++// Flags: --experimental-fork --no-warnings
++'use strict';
++// fork() from inside an I/O callback, as most real forks are. The child must
++// not go on with the parent's epoll batch: it once deleted a platform
++// thread's wakeup fd from that thread's epoll set through the parent's stale
++// epoll fd, and the child hung at exit (in NodePlatform::Shutdown). Short
++// children, several at once, maximise the overlap.
++const common = require('../common');
++if (!common.isLinux) common.skip('fork support is Linux-only');
++
++const assert = require('assert');
++const { fork } = require('node:fork');
++
++const total = 300;
++const width = 4;
++let started = 0;
++let exited = 0;
++
++function spawnOne() {
++  const child = fork({ channel: true, gc: false });
++  if (child === 0) {
++    const { parentChannel } = require('node:fork');
++    process.removeAllListeners('exit');
++    parentChannel.end('done', () => process.exit(0));
++    return true;
++  }
++  started++;
++  child.channel.resume();
++  // The next fork happens inside this socket's read callback.
++  child.channel.on('data', () => {
++    if (started < total) spawnOne();
++  });
++  child.on('close', common.mustCall((code, signal) => {
++    assert.strictEqual(code, 0);
++    assert.strictEqual(signal, null);
++    if (++exited === total) assert.strictEqual(started, total);
++  }));
++  return false;
++}
++
++// spawnOne() returns true in the child, which must not fork on.
++for (let i = 0; i < width && !spawnOne(); i++);
+-- 
+2.51.0
+

@@ -63,7 +63,7 @@ Nov 20, 2026 · pinned Node v26.13.1 · builds on `M1_SCOPE.md`
 - [x] Fork pause per step on the 2,000-module app, with and without GC, against the 50 ms budget
 - [x] AddressSanitizer build (`--enable-asan`, volume `nf-build-arm64-asan`): the M2 JS tests, the fork smoke test and a storm. The storm length depends on ASan speed, aiming for 10,000.
 - [x] TSan best effort: hand-wired build, smoke and storm
-- [ ] Correctness runs from M1 repeated through the public API, and with `--verify-heap`
+- [x] Correctness runs from M1 repeated through the public API, and with `--verify-heap`
 
 ## Out of scope for M2
 
@@ -139,3 +139,34 @@ Suites `default pummel addons js-native-api node-api`, run as an unprivileged us
 - **cctest (patched):** 287/287.
 - Nothing fails on the patched build that passes on stock.
 - The 3 doctool tests that failed in the M2 related-test runs (`test-doc-api-json`, `test-make-doc`, `test-deprecation-codes`) fail on stock too: `out/doc` isn't built and the `unified` package isn't installed. They aren't in the default suites.
+
+## `--verify-heap` correctness through `node:fork` (Nov 20, 2026, linux/arm64)
+
+Volume `nf-build-arm64-verify` (`-Dv8_enable_verify_heap=1`), rebuilt with patches `0001`-`0011`. The first attempt was stopped: the build predated `0011`, and the harness had already moved to `ForkedChild`, so the run would have measured the wrong API. `0012` (CA loader join) isn't in this build; the harness doesn't load `tls`.
+
+| run | result |
+|---|---|
+| 3 children, 1,000 GCs each under `--verify-heap`, hard exit | 3/3 pass (185-230 s per child), graph and survivors intact, TurboFan reached, distinct `Math.random`, `randomBytes`, UUIDs |
+| 2 children, same, `process.exit` | 2/2 pass |
+
+## Gate result: **M2 passed, Nov 20, 2026, linux/arm64**
+
+| gate row | result |
+|---|---|
+| 10,000-cycle fork storm clean | `gc: true` and `gc: false`, release build: 0 failures (the `gc: true` rerun on an idle VM; the first run's single batch timeout was VM swapping during the ASan compile, see "Results so far") |
+| sanitizer runs clean | AddressSanitizer: fork tests, correctness and both 10,000-cycle storms with no reports. ThreadSanitizer (best effort): fork tests and two 1,000-cycle storms with no reports beyond V8 heap and OpenSSL races that also occur without forking (suppressed, listed above) |
+| fork pause within budget (50 ms) | 2,000-module app: median 12.9 ms, p90 14.8 ms with the default pre-fork GC; 1.6 ms without. Storm maximum on an idle VM: 39 ms |
+| hooks, `worker_threads` refusal, randomness | `test-fork-hooks`, `test-fork-refusals`, `test-fork-random` pass (20 repeats, release; 5 repeats under ASan; 3 under TSan) |
+| (carried) Node suite | patched 7,512 ok / 1 not ok, the same `test-net-boundsocket` that fails on stock; nothing fails on patched that passes on stock |
+| (carried) verify-heap | 5/5 above |
+
+Not done: a cctest for the V8 additions (exercised end to end instead), and the gate runs on linux/x64 (the x64 host became available during M2; its release build and the fork tests are part of A0's follow-up).
+
+## Found after the gate (Nov 21, 2026, application track)
+
+Two runtime bugs in the M2 fork path turned up in A1/A3 and are fixed in later patches. Neither showed in the M2 storms, whose children run a workload before exiting:
+
+- **`0012`:** `require('tls')` starts a CA-loading thread that is joined only at exit; a forked child crashed (SIGSEGV) joining its parent's thread. `fork()` now joins it first.
+- **`0013` (libuv `0002`):** a fork from inside an I/O callback left the child's `uv__io_poll()` dispatching the parent's epoll batch with the parent's epoll fd. A stale `EPOLL_CTL_DEL` could remove the restarted platform scheduler's wakeup fd from its epoll set, hanging the child at exit, and the child could dispatch the parent's ready events. libuv test `fork_in_io_callback` (fails before, passes after; full libuv suite 513/513) and `test-fork-in-io-callback.js` (hung 10/10 before, 20/20 pass after).
+
+Rerun on the fixed build (Nov 21): the 10,000-cycle `gc: true` storm passed with 0 failures (`A3_SCOPE.md`).

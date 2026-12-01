@@ -1,0 +1,2015 @@
+{
+  "mode": "correctness",
+  "node": "v26.13.1",
+  "v8": "14.6.202.34-node.40",
+  "uv": "1.52.1",
+  "arch": "arm64",
+  "execArgv": [
+    "--expose-gc",
+    "--allow-natives-syntax",
+    "--expose-internals",
+    "--disable-sigusr1",
+    "--no-warnings"
+  ],
+  "children": 20,
+  "gcs": 1000,
+  "exitMode": "hard",
+  "app": "big",
+  "masterThreadsBeforeControl": [
+    "45:node-MainThread",
+    "46:DelayedTaskSche",
+    "47:node-V8Worker",
+    "48:node-V8Worker",
+    "49:node-V8Worker",
+    "50:node-V8Worker"
+  ],
+  "control": {
+    "pid": 45,
+    "threadsAtStart": [
+      "45:node-MainThread",
+      "46:DelayedTaskSche",
+      "47:node-V8Worker",
+      "48:node-V8Worker",
+      "49:node-V8Worker",
+      "50:node-V8Worker"
+    ],
+    "gc": {
+      "requested": {
+        "major": 750,
+        "minor": 250
+      },
+      "observed": {
+        "minor": 250,
+        "major": 750,
+        "other": 0
+      },
+      "ms": 10423,
+      "graphIntact": true,
+      "survivorsIntact": true,
+      "heapUsedMB": 66
+    },
+    "jit": {
+      "natural": {
+        "reached": true,
+        "ms": 1,
+        "calls": 6000,
+        "seen": {
+          "maglev": 0,
+          "turbofan": 1
+        },
+        "maglevSeen": true
+      },
+      "deopt": {
+        "deoptimized": true,
+        "reoptimized": true,
+        "ms": 1
+      },
+      "forced": {
+        "turbofan": true,
+        "status": 41
+      }
+    },
+    "io": {
+      "fsReadOk": true,
+      "pbkdf2Ok": true,
+      "zlibOk": true,
+      "dnsLookup": "::1",
+      "timer20msTook": 23,
+      "promiseOk": true
+    },
+    "random": {
+      "math": 0.6821694925522166,
+      "bytes": "d188356f74ca5ede",
+      "uuid": "33b3e3e1-bdc8-4204-91da-61857f6853ca"
+    },
+    "threadsAtEnd": [
+      "45:node-MainThread",
+      "46:DelayedTaskSche",
+      "47:node-V8Worker",
+      "48:node-V8Worker",
+      "49:node-V8Worker",
+      "50:node-V8Worker",
+      "51:libuv-worker",
+      "52:libuv-worker",
+      "53:libuv-worker",
+      "54:libuv-worker"
+    ],
+    "totalMs": 10517
+  },
+  "masterThreadsAtFork": [
+    "45:node-MainThread",
+    "46:DelayedTaskSche",
+    "47:node-V8Worker",
+    "48:node-V8Worker",
+    "49:node-V8Worker",
+    "50:node-V8Worker",
+    "51:libuv-worker",
+    "52:libuv-worker",
+    "53:libuv-worker",
+    "54:libuv-worker"
+  ],
+  "results": [
+    {
+      "i": 0,
+      "pid": 55,
+      "forkMs": 2.33,
+      "served": 50,
+      "selftest": {
+        "pid": 55,
+        "threadsAtStart": [
+          "55:node-MainThread",
+          "58:DelayedTaskSche",
+          "62:node-V8Worker",
+          "63:node-V8Worker",
+          "64:node-V8Worker",
+          "65:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 10931,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 67
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 10000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 22,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "807f415ce1c6bfa2",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "55:node-MainThread",
+          "58:DelayedTaskSche",
+          "62:node-V8Worker",
+          "63:node-V8Worker",
+          "64:node-V8Worker",
+          "65:node-V8Worker",
+          "66:libuv-worker",
+          "67:libuv-worker",
+          "68:libuv-worker",
+          "69:libuv-worker"
+        ],
+        "totalMs": 11022,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 11
+      },
+      "pass": true
+    },
+    {
+      "i": 1,
+      "pid": 70,
+      "forkMs": 1.76,
+      "served": 50,
+      "selftest": {
+        "pid": 70,
+        "threadsAtStart": [
+          "70:node-MainThread",
+          "72:DelayedTaskSche",
+          "77:node-V8Worker",
+          "78:node-V8Worker",
+          "79:node-V8Worker",
+          "80:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9176,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 67
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 10000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "5a45e67731ec0bd7",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "70:node-MainThread",
+          "72:DelayedTaskSche",
+          "77:node-V8Worker",
+          "78:node-V8Worker",
+          "79:node-V8Worker",
+          "80:node-V8Worker",
+          "81:libuv-worker",
+          "82:libuv-worker",
+          "83:libuv-worker",
+          "84:libuv-worker"
+        ],
+        "totalMs": 9271,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 13
+      },
+      "pass": true
+    },
+    {
+      "i": 2,
+      "pid": 85,
+      "forkMs": 1.69,
+      "served": 50,
+      "selftest": {
+        "pid": 85,
+        "threadsAtStart": [
+          "85:node-MainThread",
+          "87:DelayedTaskSche",
+          "92:node-V8Worker",
+          "93:node-V8Worker",
+          "94:node-V8Worker",
+          "95:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9216,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 67
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 8000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "b5f84ac1bcc4112e",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "85:node-MainThread",
+          "87:DelayedTaskSche",
+          "92:node-V8Worker",
+          "93:node-V8Worker",
+          "94:node-V8Worker",
+          "95:node-V8Worker",
+          "96:libuv-worker",
+          "97:libuv-worker",
+          "98:libuv-worker",
+          "99:libuv-worker"
+        ],
+        "totalMs": 9309,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 13
+      },
+      "pass": true
+    },
+    {
+      "i": 3,
+      "pid": 100,
+      "forkMs": 1.72,
+      "served": 50,
+      "selftest": {
+        "pid": 100,
+        "threadsAtStart": [
+          "100:node-MainThread",
+          "103:DelayedTaskSche",
+          "107:node-V8Worker",
+          "108:node-V8Worker",
+          "109:node-V8Worker",
+          "110:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9728,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 67
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 12000,
+            "seen": {
+              "maglev": 1,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 22,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "9ad5ceb98cd2b339",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "100:node-MainThread",
+          "103:DelayedTaskSche",
+          "107:node-V8Worker",
+          "108:node-V8Worker",
+          "109:node-V8Worker",
+          "110:node-V8Worker",
+          "111:libuv-worker",
+          "112:libuv-worker",
+          "113:libuv-worker",
+          "114:libuv-worker"
+        ],
+        "totalMs": 9824,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 11
+      },
+      "pass": true
+    },
+    {
+      "i": 4,
+      "pid": 115,
+      "forkMs": 1.89,
+      "served": 50,
+      "selftest": {
+        "pid": 115,
+        "threadsAtStart": [
+          "115:node-MainThread",
+          "117:DelayedTaskSche",
+          "121:node-V8Worker",
+          "123:node-V8Worker",
+          "124:node-V8Worker",
+          "125:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 10240,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 67
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 10000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 22,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "a180fc9ef1e5c50b",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "115:node-MainThread",
+          "117:DelayedTaskSche",
+          "121:node-V8Worker",
+          "123:node-V8Worker",
+          "124:node-V8Worker",
+          "125:node-V8Worker",
+          "126:libuv-worker",
+          "127:libuv-worker",
+          "128:libuv-worker",
+          "129:libuv-worker"
+        ],
+        "totalMs": 10336,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 11
+      },
+      "pass": true
+    },
+    {
+      "i": 5,
+      "pid": 130,
+      "forkMs": 1.6,
+      "served": 50,
+      "selftest": {
+        "pid": 130,
+        "threadsAtStart": [
+          "130:node-MainThread",
+          "133:DelayedTaskSche",
+          "137:node-V8Worker",
+          "138:node-V8Worker",
+          "139:node-V8Worker",
+          "140:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9240,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 67
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 10000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 22,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "192fe4fb27a68b9e",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "130:node-MainThread",
+          "133:DelayedTaskSche",
+          "137:node-V8Worker",
+          "138:node-V8Worker",
+          "139:node-V8Worker",
+          "140:node-V8Worker",
+          "141:libuv-worker",
+          "142:libuv-worker",
+          "143:libuv-worker",
+          "144:libuv-worker"
+        ],
+        "totalMs": 9333,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 12
+      },
+      "pass": true
+    },
+    {
+      "i": 6,
+      "pid": 145,
+      "forkMs": 1.82,
+      "served": 50,
+      "selftest": {
+        "pid": 145,
+        "threadsAtStart": [
+          "145:node-MainThread",
+          "148:DelayedTaskSche",
+          "152:node-V8Worker",
+          "153:node-V8Worker",
+          "154:node-V8Worker",
+          "155:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9575,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 67
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 10000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "9d604588c0000f33",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "145:node-MainThread",
+          "148:DelayedTaskSche",
+          "152:node-V8Worker",
+          "153:node-V8Worker",
+          "154:node-V8Worker",
+          "155:node-V8Worker",
+          "156:libuv-worker",
+          "157:libuv-worker",
+          "158:libuv-worker",
+          "159:libuv-worker"
+        ],
+        "totalMs": 9667,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 13
+      },
+      "pass": true
+    },
+    {
+      "i": 7,
+      "pid": 160,
+      "forkMs": 1.76,
+      "served": 50,
+      "selftest": {
+        "pid": 160,
+        "threadsAtStart": [
+          "160:node-MainThread",
+          "163:DelayedTaskSche",
+          "167:node-V8Worker",
+          "168:node-V8Worker",
+          "169:node-V8Worker",
+          "170:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 10176,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 12000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "afa685ad3f517baa",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "160:node-MainThread",
+          "163:DelayedTaskSche",
+          "167:node-V8Worker",
+          "168:node-V8Worker",
+          "169:node-V8Worker",
+          "170:node-V8Worker",
+          "171:libuv-worker",
+          "172:libuv-worker",
+          "173:libuv-worker",
+          "174:libuv-worker"
+        ],
+        "totalMs": 10266,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 12
+      },
+      "pass": true
+    },
+    {
+      "i": 8,
+      "pid": 175,
+      "forkMs": 1.77,
+      "served": 50,
+      "selftest": {
+        "pid": 175,
+        "threadsAtStart": [
+          "175:node-MainThread",
+          "178:DelayedTaskSche",
+          "182:node-V8Worker",
+          "183:node-V8Worker",
+          "184:node-V8Worker",
+          "185:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9986,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 12000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "b2909a65ef523e26",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "175:node-MainThread",
+          "178:DelayedTaskSche",
+          "182:node-V8Worker",
+          "183:node-V8Worker",
+          "184:node-V8Worker",
+          "185:node-V8Worker",
+          "186:libuv-worker",
+          "187:libuv-worker",
+          "188:libuv-worker",
+          "189:libuv-worker"
+        ],
+        "totalMs": 10075,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 14
+      },
+      "pass": true
+    },
+    {
+      "i": 9,
+      "pid": 190,
+      "forkMs": 1.78,
+      "served": 50,
+      "selftest": {
+        "pid": 190,
+        "threadsAtStart": [
+          "190:node-MainThread",
+          "193:DelayedTaskSche",
+          "197:node-V8Worker",
+          "198:node-V8Worker",
+          "199:node-V8Worker",
+          "200:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 10295,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 12000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "6fcec30015909651",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "190:node-MainThread",
+          "193:DelayedTaskSche",
+          "197:node-V8Worker",
+          "198:node-V8Worker",
+          "199:node-V8Worker",
+          "200:node-V8Worker",
+          "201:libuv-worker",
+          "202:libuv-worker",
+          "203:libuv-worker",
+          "204:libuv-worker"
+        ],
+        "totalMs": 10390,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 12
+      },
+      "pass": true
+    },
+    {
+      "i": 10,
+      "pid": 205,
+      "forkMs": 2.31,
+      "served": 50,
+      "selftest": {
+        "pid": 205,
+        "threadsAtStart": [
+          "205:node-MainThread",
+          "207:DelayedTaskSche",
+          "212:node-V8Worker",
+          "213:node-V8Worker",
+          "214:node-V8Worker",
+          "215:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9810,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 12000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "179d50f136f94247",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "205:node-MainThread",
+          "207:DelayedTaskSche",
+          "212:node-V8Worker",
+          "213:node-V8Worker",
+          "214:node-V8Worker",
+          "215:node-V8Worker",
+          "216:libuv-worker",
+          "217:libuv-worker",
+          "218:libuv-worker",
+          "219:libuv-worker"
+        ],
+        "totalMs": 9900,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 12
+      },
+      "pass": true
+    },
+    {
+      "i": 11,
+      "pid": 220,
+      "forkMs": 1.74,
+      "served": 50,
+      "selftest": {
+        "pid": 220,
+        "threadsAtStart": [
+          "220:node-MainThread",
+          "223:DelayedTaskSche",
+          "227:node-V8Worker",
+          "228:node-V8Worker",
+          "229:node-V8Worker",
+          "230:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9297,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 8000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "92d2cfac901e5d0b",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "220:node-MainThread",
+          "223:DelayedTaskSche",
+          "227:node-V8Worker",
+          "228:node-V8Worker",
+          "229:node-V8Worker",
+          "230:node-V8Worker",
+          "231:libuv-worker",
+          "232:libuv-worker",
+          "233:libuv-worker",
+          "234:libuv-worker"
+        ],
+        "totalMs": 9392,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 13
+      },
+      "pass": true
+    },
+    {
+      "i": 12,
+      "pid": 235,
+      "forkMs": 1.56,
+      "served": 50,
+      "selftest": {
+        "pid": 235,
+        "threadsAtStart": [
+          "235:node-MainThread",
+          "237:DelayedTaskSche",
+          "242:node-V8Worker",
+          "243:node-V8Worker",
+          "244:node-V8Worker",
+          "245:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 251,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9302,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 8000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "fa29891bbec14cf9",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "235:node-MainThread",
+          "237:DelayedTaskSche",
+          "242:node-V8Worker",
+          "243:node-V8Worker",
+          "244:node-V8Worker",
+          "245:node-V8Worker",
+          "246:libuv-worker",
+          "247:libuv-worker",
+          "248:libuv-worker",
+          "249:libuv-worker"
+        ],
+        "totalMs": 9404,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 11
+      },
+      "pass": true
+    },
+    {
+      "i": 13,
+      "pid": 250,
+      "forkMs": 1.54,
+      "served": 50,
+      "selftest": {
+        "pid": 250,
+        "threadsAtStart": [
+          "250:node-MainThread",
+          "253:DelayedTaskSche",
+          "257:node-V8Worker",
+          "258:node-V8Worker",
+          "259:node-V8Worker",
+          "260:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 251,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9124,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 8000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "877f3310c9131281",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "250:node-MainThread",
+          "253:DelayedTaskSche",
+          "257:node-V8Worker",
+          "258:node-V8Worker",
+          "259:node-V8Worker",
+          "260:node-V8Worker",
+          "261:libuv-worker",
+          "262:libuv-worker",
+          "263:libuv-worker",
+          "264:libuv-worker"
+        ],
+        "totalMs": 9226,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 11
+      },
+      "pass": true
+    },
+    {
+      "i": 14,
+      "pid": 265,
+      "forkMs": 1.71,
+      "served": 50,
+      "selftest": {
+        "pid": 265,
+        "threadsAtStart": [
+          "265:node-MainThread",
+          "267:DelayedTaskSche",
+          "272:node-V8Worker",
+          "273:node-V8Worker",
+          "274:node-V8Worker",
+          "275:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9185,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 10000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 21,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "46b1e77027c669df",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "265:node-MainThread",
+          "267:DelayedTaskSche",
+          "272:node-V8Worker",
+          "273:node-V8Worker",
+          "274:node-V8Worker",
+          "275:node-V8Worker",
+          "276:libuv-worker",
+          "277:libuv-worker",
+          "278:libuv-worker",
+          "279:libuv-worker"
+        ],
+        "totalMs": 9286,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 16
+      },
+      "pass": true
+    },
+    {
+      "i": 15,
+      "pid": 280,
+      "forkMs": 1.56,
+      "served": 50,
+      "selftest": {
+        "pid": 280,
+        "threadsAtStart": [
+          "280:node-MainThread",
+          "282:DelayedTaskSche",
+          "287:node-V8Worker",
+          "288:node-V8Worker",
+          "289:node-V8Worker",
+          "290:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 250,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9049,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 8000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 22,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "fdd9fd5c23dc06db",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "280:node-MainThread",
+          "282:DelayedTaskSche",
+          "287:node-V8Worker",
+          "288:node-V8Worker",
+          "289:node-V8Worker",
+          "290:node-V8Worker",
+          "291:libuv-worker",
+          "292:libuv-worker",
+          "293:libuv-worker",
+          "294:libuv-worker"
+        ],
+        "totalMs": 9153,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 12
+      },
+      "pass": true
+    },
+    {
+      "i": 16,
+      "pid": 295,
+      "forkMs": 1.49,
+      "served": 50,
+      "selftest": {
+        "pid": 295,
+        "threadsAtStart": [
+          "295:node-MainThread",
+          "297:DelayedTaskSche",
+          "302:node-V8Worker",
+          "303:node-V8Worker",
+          "304:node-V8Worker",
+          "305:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 251,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9117,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 8000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 23,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "a2e8de37d6205f41",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "295:node-MainThread",
+          "297:DelayedTaskSche",
+          "302:node-V8Worker",
+          "303:node-V8Worker",
+          "304:node-V8Worker",
+          "305:node-V8Worker",
+          "306:libuv-worker",
+          "307:libuv-worker",
+          "308:libuv-worker",
+          "309:libuv-worker"
+        ],
+        "totalMs": 9222,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 11
+      },
+      "pass": true
+    },
+    {
+      "i": 17,
+      "pid": 310,
+      "forkMs": 1.57,
+      "served": 50,
+      "selftest": {
+        "pid": 310,
+        "threadsAtStart": [
+          "310:node-MainThread",
+          "312:DelayedTaskSche",
+          "317:node-V8Worker",
+          "318:node-V8Worker",
+          "319:node-V8Worker",
+          "320:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 251,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9119,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 8000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 23,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "4a2bc5f66407c0f4",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "310:node-MainThread",
+          "312:DelayedTaskSche",
+          "317:node-V8Worker",
+          "318:node-V8Worker",
+          "319:node-V8Worker",
+          "320:node-V8Worker",
+          "321:libuv-worker",
+          "322:libuv-worker",
+          "323:libuv-worker",
+          "324:libuv-worker"
+        ],
+        "totalMs": 9222,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 11
+      },
+      "pass": true
+    },
+    {
+      "i": 18,
+      "pid": 325,
+      "forkMs": 1.48,
+      "served": 50,
+      "selftest": {
+        "pid": 325,
+        "threadsAtStart": [
+          "325:node-MainThread",
+          "327:DelayedTaskSche",
+          "332:node-V8Worker",
+          "333:node-V8Worker",
+          "334:node-V8Worker",
+          "335:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 251,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9160,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 8000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 23,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "5b140fa1214949d0",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "325:node-MainThread",
+          "327:DelayedTaskSche",
+          "332:node-V8Worker",
+          "333:node-V8Worker",
+          "334:node-V8Worker",
+          "335:node-V8Worker",
+          "336:libuv-worker",
+          "337:libuv-worker",
+          "338:libuv-worker",
+          "339:libuv-worker"
+        ],
+        "totalMs": 9264,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 12
+      },
+      "pass": true
+    },
+    {
+      "i": 19,
+      "pid": 340,
+      "forkMs": 1.57,
+      "served": 50,
+      "selftest": {
+        "pid": 340,
+        "threadsAtStart": [
+          "340:node-MainThread",
+          "342:DelayedTaskSche",
+          "347:node-V8Worker",
+          "348:node-V8Worker",
+          "349:node-V8Worker",
+          "350:node-V8Worker"
+        ],
+        "gc": {
+          "requested": {
+            "major": 750,
+            "minor": 250
+          },
+          "observed": {
+            "minor": 251,
+            "major": 750,
+            "other": 0
+          },
+          "ms": 9251,
+          "graphIntact": true,
+          "survivorsIntact": true,
+          "heapUsedMB": 68
+        },
+        "jit": {
+          "natural": {
+            "reached": true,
+            "ms": 1,
+            "calls": 10000,
+            "seen": {
+              "maglev": 0,
+              "turbofan": 1
+            },
+            "maglevSeen": true
+          },
+          "deopt": {
+            "deoptimized": true,
+            "reoptimized": true,
+            "ms": 1
+          },
+          "forced": {
+            "turbofan": true,
+            "status": 41
+          }
+        },
+        "io": {
+          "fsReadOk": true,
+          "pbkdf2Ok": true,
+          "zlibOk": true,
+          "dnsLookup": "::1",
+          "timer20msTook": 22,
+          "promiseOk": true
+        },
+        "random": {
+          "math": 0.6338081146693563,
+          "bytes": "d988acf47a1ae6d3",
+          "uuid": "a4ca9382-cff0-4074-9f4d-39acce1f1990"
+        },
+        "threadsAtEnd": [
+          "340:node-MainThread",
+          "342:DelayedTaskSche",
+          "347:node-V8Worker",
+          "348:node-V8Worker",
+          "349:node-V8Worker",
+          "350:node-V8Worker",
+          "351:libuv-worker",
+          "352:libuv-worker",
+          "353:libuv-worker",
+          "354:libuv-worker"
+        ],
+        "totalMs": 9349,
+        "stalePidBeforeFix": 45
+      },
+      "exit": {
+        "exited": true,
+        "code": 0,
+        "signal": 0,
+        "ms": 11
+      },
+      "pass": true
+    }
+  ],
+  "masterThreadsAtEnd": [
+    "45:node-MainThread",
+    "341:DelayedTaskSche",
+    "343:node-V8Worker",
+    "344:node-V8Worker",
+    "345:node-V8Worker",
+    "346:node-V8Worker"
+  ],
+  "forkImpl": "safe",
+  "forkLog": {
+    "attempts": 20,
+    "refusals": {},
+    "stats": [
+      [
+        0.203,
+        0.171,
+        0.015,
+        1.462,
+        0.341
+      ],
+      [
+        0.191,
+        0,
+        0.023,
+        1.168,
+        0.308
+      ],
+      [
+        0.139,
+        0,
+        0.023,
+        1.227,
+        0.242
+      ],
+      [
+        0.165,
+        0,
+        0.025,
+        1.183,
+        0.281
+      ],
+      [
+        0.153,
+        0,
+        0.027,
+        1.252,
+        0.395
+      ],
+      [
+        0.172,
+        0,
+        0.023,
+        1.085,
+        0.258
+      ],
+      [
+        0.145,
+        0,
+        0.019,
+        1.28,
+        0.266
+      ],
+      [
+        0.132,
+        0,
+        0.019,
+        1.306,
+        0.238
+      ],
+      [
+        0.201,
+        0,
+        0.019,
+        1.222,
+        0.259
+      ],
+      [
+        0.169,
+        0,
+        0.028,
+        1.251,
+        0.229
+      ],
+      [
+        0.396,
+        0,
+        0.019,
+        1.459,
+        0.372
+      ],
+      [
+        0.328,
+        0,
+        0.026,
+        1.016,
+        0.288
+      ],
+      [
+        0.198,
+        0,
+        0.035,
+        0.955,
+        0.3
+      ],
+      [
+        0.188,
+        0,
+        0.022,
+        0.969,
+        0.288
+      ],
+      [
+        0.314,
+        0,
+        0.029,
+        0.966,
+        0.282
+      ],
+      [
+        0.185,
+        0,
+        0.03,
+        0.968,
+        0.302
+      ],
+      [
+        0.176,
+        0,
+        0.021,
+        0.984,
+        0.23
+      ],
+      [
+        0.135,
+        0,
+        0.14,
+        0.978,
+        0.24
+      ],
+      [
+        0.146,
+        0,
+        0.023,
+        1.003,
+        0.234
+      ],
+      [
+        0.196,
+        0,
+        0.023,
+        1.007,
+        0.266
+      ]
+    ]
+  },
+  "summary": {
+    "pass": 20,
+    "fail": 0,
+    "hangs": 0,
+    "distinctMathRandom": 1,
+    "distinctRandomBytes": 20
+  }
+}

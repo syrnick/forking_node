@@ -1,0 +1,204 @@
+TAP version 13
+1..15
+ok 1 parallel/test-module-builtin
+  ---
+  duration_ms: 1301.40100
+  ...
+not ok 2 parallel/test-cli-node-options-docs
+  ---
+  duration_ms: 1521.65200
+  severity: fail
+  exitcode: 66
+  stack: |-
+  ...
+not ok 3 parallel/test-cli-node-cli-manpage-options
+  ---
+  duration_ms: 1398.59800
+  severity: fail
+  exitcode: 66
+  stack: |-
+  ...
+not ok 4 parallel/test-process-config
+  ---
+  duration_ms: 1270.44900
+  severity: fail
+  exitcode: 66
+  stack: |-
+  ...
+not ok 5 parallel/test-cli-node-print-help
+  ---
+  duration_ms: 2474.30200
+  severity: fail
+  exitcode: 1
+  stack: |-
+    node:assert:818
+        throw newErr;
+        ^
+    
+    AssertionError [ERR_ASSERTION]: ifError got unwanted exception: Command failed: "${ESCAPED_0}" --help
+    
+        at /build/node-v26.13.1/test/common/index.js:475:12
+        at /build/node-v26.13.1/test/common/index.js:512:15
+        at ChildProcess.exithandler (node:child_process:427:5)
+        at genericNodeError (node:internal/errors:999:15)
+        at wrappedFn (node:internal/errors:544:14)
+        at ChildProcess.exithandler (node:child_process:420:12)
+        at ChildProcess.emit (node:events:514:20)
+        at maybeClose (node:internal/child_process:1156:16)
+        at ChildProcess._handle.onexit (node:internal/child_process:334:5) {
+      generatedMessage: false,
+      code: 'ERR_ASSERTION',
+      actual: Error: Command failed: "${ESCAPED_0}" --help
+      
+          at genericNodeError (node:internal/errors:999:15)
+          at wrappedFn (node:internal/errors:544:14)
+          at ChildProcess.exithandler (node:child_process:420:12)
+          at ChildProcess.emit (node:events:514:20)
+          at maybeClose (node:internal/child_process:1156:16)
+          at ChildProcess._handle.onexit (node:internal/child_process:334:5) {
+        code: 66,
+        killed: false,
+        signal: null,
+        cmd: '"${ESCAPED_0}" --help'
+      },
+      expected: null,
+      operator: 'ifError',
+      diff: 'simple'
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 6 parallel/test-bootstrap-modules
+  ---
+  duration_ms: 1291.49500
+  severity: fail
+  exitcode: 66
+  stack: |-
+  ...
+not ok 7 parallel/test-code-cache
+  ---
+  duration_ms: 1448.29900
+  severity: fail
+  exitcode: 66
+  stack: |-
+    (node:1086) internal/test/binding: These APIs are for internal testing only. Do not use them.
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    (node:1086) [DEP0192] DeprecationWarning: The _tls_common module is deprecated. Use `node:tls` instead.
+    (node:1086) [DEP0192] DeprecationWarning: The _tls_wrap module is deprecated. Use `node:tls` instead.
+    (node:1086) internal/test/transfer: These APIs are for internal testing only. Do not use them.
+    (node:1086) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+  ...
+not ok 8 parallel/test-crypto-randomuuid
+  ---
+  duration_ms: 1311.92200
+  severity: fail
+  exitcode: 66
+  stack: |-
+  ...
+not ok 9 parallel/test-crypto-random
+  ---
+  duration_ms: 1436.72800
+  severity: fail
+  exitcode: 66
+  stack: |-
+    (node:1130) [DEP0115] DeprecationWarning: crypto.pseudoRandomBytes is deprecated.
+    (Use `node --trace-deprecation ...` to show where the warning was created)
+  ...
+not ok 10 parallel/test-crypto-randomuuidv7
+  ---
+  duration_ms: 1309.81300
+  severity: fail
+  exitcode: 66
+  stack: |-
+  ...
+not ok 11 doctool/test-doc-api-json
+  ---
+  duration_ms: 1295.47700
+  severity: fail
+  exitcode: 1
+  stack: |-
+    node:internal/modules/run_main:111
+        triggerUncaughtException(
+        ^
+    
+    [Error: ENOENT: no such file or directory, opendir '/build/node-v26.13.1/out/doc/api/'] {
+      errno: -2,
+      code: 'ENOENT',
+      syscall: 'opendir',
+      path: '/build/node-v26.13.1/out/doc/api/'
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 12 doctool/test-deprecation-codes
+  ---
+  duration_ms: 2381.30900
+  severity: fail
+  exitcode: 1
+  stack: |-
+    node:internal/modules/package_json_reader:343
+      throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+            ^
+    
+    Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'unified' imported from /build/node-v26.13.1/tools/doc/deprecationCodes.mjs
+        at Object.getPackageJSONURL (node:internal/modules/package_json_reader:343:9)
+        at packageResolve (node:internal/modules/esm/resolve:751:25)
+        at moduleResolve (node:internal/modules/esm/resolve:840:18)
+        at defaultResolve (node:internal/modules/esm/resolve:973:11)
+        at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)
+        at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)
+        at ModuleLoader.resolveSync (node:internal/modules/esm/loader:766:56)
+        at #resolve (node:internal/modules/esm/loader:690:17)
+        at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:610:35)
+        at ModuleJob.syncLink (node:internal/modules/esm/module_job:277:33) {
+      code: 'ERR_MODULE_NOT_FOUND'
+    }
+    
+    Node.js v26.13.1
+  ...
+not ok 13 doctool/test-make-doc
+  ---
+  duration_ms: 1289.51400
+  severity: fail
+  exitcode: 1
+  stack: |-
+    node:fs:1956
+      const result = binding.readdir(
+                             ^
+    
+    Error: ENOENT: no such file or directory, scandir '/build/node-v26.13.1/out/doc/api/'
+        at Object.readdirSync (node:fs:1956:26)
+        at file:///build/node-v26.13.1/test/doctool/test-make-doc.mjs:17:20
+        at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+        at async node:internal/modules/esm/loader:650:26
+        at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {
+      errno: -2,
+      code: 'ENOENT',
+      syscall: 'scandir',
+      path: '/build/node-v26.13.1/out/doc/api/'
+    }
+    
+    Node.js v26.13.1
+  ...
+ok 14 parallel/test-module-builtin-experimental
+  ---
+  duration_ms: 18215.45700
+  ...
+ok 15 parallel/test-module-builtin-policies
+  ---
+  duration_ms: 66235.94100
+  ...
+
+Failed tests:
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-cli-node-options-docs.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-cli-node-cli-manpage-options.mjs
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-process-config.js
+/build/node-v26.13.1/out/Release/node --expose-internals /build/node-v26.13.1/test/parallel/test-cli-node-print-help.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-bootstrap-modules.js
+/build/node-v26.13.1/out/Release/node --expose-internals /build/node-v26.13.1/test/parallel/test-code-cache.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-crypto-randomuuid.js
+/build/node-v26.13.1/out/Release/node --pending-deprecation /build/node-v26.13.1/test/parallel/test-crypto-random.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/parallel/test-crypto-randomuuidv7.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/doctool/test-doc-api-json.mjs
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/doctool/test-deprecation-codes.js
+/build/node-v26.13.1/out/Release/node /build/node-v26.13.1/test/doctool/test-make-doc.mjs

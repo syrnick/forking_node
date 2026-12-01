@@ -1,0 +1,21 @@
+=== Fri Nov 20 19:17:24 PST 2026 tsan storms
+tsan storms exit 0
+=== Fri Nov 20 20:58:08 PST 2026 release rebuild
+release build exit 0
+26.13.1 14.6.202.34-node.40 1.52.1 arm64
+=== Fri Nov 20 20:59:08 PST 2026 node suite patched vs stock
+suite exit 0
+=== patched: v26.13.1 /build/node-v26.13.1/out/Release/node
+7512 ok, 1 not ok
+=== stock: v26.13.1 /stock/node-v26.13.1-linux-arm64/bin/node
+7503 ok, 10 not ok
+=== patched only: cctest
+cctest ok
+[==========] 287 tests from 37 test suites ran. (4229 ms total)
+=== Fri Nov 20 21:14:37 PST 2026 verify-heap rebuild
+verify build exit 0
+26.13.1 14.6.202.34-node.40 1.52.1 arm64
+=== Fri Nov 20 22:14:36 PST 2026 verify-heap correctness via node:fork
+verify correctness exit 137
+grep: /Users/syrnick/projects/node_forking/build/results-m2/verify-correctness.log: No such file or directory
+=== Fri Nov 20 22:28:25 PST 2026 all done

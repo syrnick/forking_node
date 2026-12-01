@@ -1,0 +1,67 @@
+[New LWP 66314]
+[New LWP 66313]
+[New LWP 66311]
+[New LWP 66309]
+[New LWP 66307]
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000ffff9169be74 in epoll_pwait () from /lib/aarch64-linux-gnu/libc.so.6
+  Id   Target Id                                           Frame 
+* 1    Thread 0xffff91b1c020 (LWP 66305) "node-MainThread" 0x0000ffff9169be74 in epoll_pwait () from /lib/aarch64-linux-gnu/libc.so.6
+  2    Thread 0xffff8afdef60 (LWP 66314) "node-V8Worker"   0x0000ffff91631d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  3    Thread 0xffff8b7eef60 (LWP 66313) "node-V8Worker"   0x0000ffff91631d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  4    Thread 0xffff8bffef60 (LWP 66311) "node-V8Worker"   0x0000ffff91631d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  5    Thread 0xffff90c6ef60 (LWP 66309) "node-V8Worker"   0x0000ffff91631d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  6    Thread 0xffff9147ef60 (LWP 66307) "DelayedTaskSche" 0x0000ffff9169be74 in epoll_pwait () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 6 (Thread 0xffff9147ef60 (LWP 66307) "DelayedTaskSche"):
+#0  0x0000ffff9169be74 in epoll_pwait () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000aaaad619c070 in uv__io_poll (loop=loop@entry=0xaaab12c97ef0, timeout=315195120) at ../deps/uv/src/unix/linux.c:1451
+#2  0x0000aaaad61862f4 in uv_run (loop=0xaaab12c97ef0, mode=UV_RUN_DEFAULT) at ../deps/uv/src/unix/core.c:460
+#3  0x0000aaaad50b8f44 in node::WorkerThreadsTaskRunner::DelayedTaskScheduler::Start()::{lambda(void*)#1}::_FUN(void*) ()
+#4  0x0000ffff9163580c [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#5  0x0000ffff9169b8dc in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 5 (Thread 0xffff90c6ef60 (LWP 66309) "node-V8Worker"):
+#0  0x0000ffff91631d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffff916349d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaad6195aac in uv_cond_wait (cond=<optimized out>, mutex=<optimized out>) at ../deps/uv/src/unix/thread.c:835
+#3  0x0000aaaad50b3574 in node::(anonymous namespace)::PlatformWorkerThread(void*) ()
+#4  0x0000ffff9163580c [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#5  0x0000ffff9169b8dc in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 4 (Thread 0xffff8bffef60 (LWP 66311) "node-V8Worker"):
+#0  0x0000ffff91631d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffff916349d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaad6195aac in uv_cond_wait (cond=<optimized out>, mutex=<optimized out>) at ../deps/uv/src/unix/thread.c:835
+#3  0x0000aaaad50b3574 in node::(anonymous namespace)::PlatformWorkerThread(void*) ()
+#4  0x0000ffff9163580c [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#5  0x0000ffff9169b8dc in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 3 (Thread 0xffff8b7eef60 (LWP 66313) "node-V8Worker"):
+#0  0x0000ffff91631d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffff916349d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaad6195aac in uv_cond_wait (cond=<optimized out>, mutex=<optimized out>) at ../deps/uv/src/unix/thread.c:835
+#3  0x0000aaaad50b3574 in node::(anonymous namespace)::PlatformWorkerThread(void*) ()
+#4  0x0000ffff9163580c [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#5  0x0000ffff9169b8dc in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 2 (Thread 0xffff8afdef60 (LWP 66314) "node-V8Worker"):
+#0  0x0000ffff91631d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffff916349d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaad6195aac in uv_cond_wait (cond=<optimized out>, mutex=<optimized out>) at ../deps/uv/src/unix/thread.c:835
+#3  0x0000aaaad50b3574 in node::(anonymous namespace)::PlatformWorkerThread(void*) ()
+#4  0x0000ffff9163580c [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#5  0x0000ffff9169b8dc in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 1 (Thread 0xffff91b1c020 (LWP 66305) "node-MainThread"):
+#0  0x0000ffff9169be74 in epoll_pwait () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000aaaad619c070 in uv__io_poll (loop=loop@entry=0xaaaadb986970 <default_loop_struct>, timeout=-610768528) at ../deps/uv/src/unix/linux.c:1451
+#2  0x0000aaaad61862f4 in uv_run (loop=0xaaaadb986970 <default_loop_struct>, mode=UV_RUN_DEFAULT) at ../deps/uv/src/unix/core.c:460
+#3  0x0000aaaad4ec2824 in node::SpinEventLoopInternal(node::Environment*) ()
+#4  0x0000aaaad506cf54 [PAC] in node::NodeMainInstance::Run() ()
+#5  0x0000aaaad4f9c7d0 [PAC] in node::Start(int, char**) ()
+#6  0x0000ffff915d84c4 [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#7  0x0000ffff915d8598 in __libc_start_main () from /lib/aarch64-linux-gnu/libc.so.6
+#8  0x0000aaaad4ebcef0 in _start ()
+[Inferior 1 (process 66305) detached]

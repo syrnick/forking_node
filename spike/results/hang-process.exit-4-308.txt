@@ -1,0 +1,33 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000ffffb9df4234 in pthread_cond_signal () from /lib/aarch64-linux-gnu/libc.so.6
+  Id   Target Id                                         Frame 
+* 1    Thread 0xffffba2e4020 (LWP 308) "node-MainThread" 0x0000ffffb9df4234 in pthread_cond_signal () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 1 (Thread 0xffffba2e4020 (LWP 308) "node-MainThread"):
+#0  0x0000ffffb9df4234 in pthread_cond_signal () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000aaaad8ff812c in uv_cond_signal (cond=<optimized out>) at ../deps/uv/src/unix/thread.c:804
+#2  0x0000aaaad7f13e14 in node::NodePlatform::PostTaskOnWorkerThreadImpl(v8::TaskPriority, std::unique_ptr<v8::Task, std::default_delete<v8::Task> >, v8::SourceLocation const&) ()
+#3  0x0000aaaad957d564 [PAC] in v8::platform::DefaultJobState::CallOnWorkerThread(v8::TaskPriority, std::unique_ptr<v8::Task, std::default_delete<v8::Task> >) ()
+#4  0x0000aaaad957d81c in v8::platform::DefaultJobState::NotifyConcurrencyIncrease() [clone .part.0] ()
+#5  0x0000aaaad8535454 in v8::internal::ScavengerCollector::CollectGarbage() ()
+#6  0x0000aaaad8472e30 in v8::internal::Heap::Scavenge() ()
+#7  0x0000aaaad848dc8c in v8::internal::Heap::PerformGarbageCollection(v8::internal::GarbageCollector, v8::internal::GarbageCollectionReason, char const*) ()
+#8  0x0000aaaad848e8c8 in v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::internal::PerformHeapLimitCheck, v8::internal::PerformIneffectiveMarkCompactCheck)::{lambda()#2}::operator()() const ()
+#9  0x0000aaaad8491094 in void heap::base::Stack::SetMarkerAndCallbackImpl<v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::internal::PerformHeapLimitCheck, v8::internal::PerformIneffectiveMarkCompactCheck)::{lambda()#2}>(heap::base::Stack*, void*, void const*) ()
+#10 0x0000aaaad8fa56a4 in PushAllRegistersAndIterateStack ()
+#11 0x0000aaaad848f094 in v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::internal::PerformHeapLimitCheck, v8::internal::PerformIneffectiveMarkCompactCheck) ()
+#12 0x0000aaaad8462ee4 in v8::internal::HeapAllocator::CollectGarbageAndRetryAllocation(v8::base::FunctionRef<bool ()>, v8::internal::AllocationType) ()
+#13 0x0000aaaad8463038 in v8::internal::HeapAllocator::RetryCustomAllocate(v8::base::FunctionRef<bool ()>, v8::internal::AllocationType) ()
+#14 0x0000aaaad8471a64 in v8::internal::Heap::CollectGarbageWithRetry(v8::internal::AllocationSpace, v8::base::Flags<v8::internal::GCFlag, unsigned char, unsigned char>, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags) ()
+#15 0x0000aaaad84fe004 in v8::internal::MinorGCJob::Task::RunInternal() ()
+#16 0x0000aaaad7f11bf0 in node::PerIsolatePlatformData::RunForegroundTask(std::unique_ptr<v8::Task, std::default_delete<v8::Task> >) [clone .part.0] ()
+#17 0x0000aaaad7f15608 [PAC] in node::PerIsolatePlatformData::FlushForegroundTasksInternal() ()
+#18 0x0000aaaad8fe74a0 [PAC] in uv__async_io (loop=0xaaaade7e6900 <default_loop_struct>, w=<optimized out>, events=<optimized out>) at ../deps/uv/src/unix/async.c:208
+#19 0x0000aaaad8ffe87c in uv__io_poll (loop=loop@entry=0xaaaade7e6900 <default_loop_struct>, timeout=-562140928) at ../deps/uv/src/unix/linux.c:1546
+#20 0x0000aaaad8fe89b4 in uv_run (loop=0xaaaade7e6900 <default_loop_struct>, mode=UV_RUN_DEFAULT) at ../deps/uv/src/unix/core.c:460
+#21 0x0000aaaad7d211e4 in node::SpinEventLoopInternal(node::Environment*) ()
+#22 0x0000aaaad7ecd934 [PAC] in node::NodeMainInstance::Run() ()
+#23 0x0000aaaad7dfa1b0 [PAC] in node::Start(int, char**) ()
+#24 0x0000ffffb9d984c4 [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+[Inferior 1 (process 308) detached]

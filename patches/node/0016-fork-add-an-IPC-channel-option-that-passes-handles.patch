@@ -1,0 +1,386 @@
+From f43f84f83fb3711bb7be86b01e0ce447e52f367b Mon Sep 17 00:00:00 2001
+From: node_forking <noreply@localhost>
+Date: Tue, 1 Dec 2026 07:23:52 -0800
+Subject: [PATCH] fork: add an IPC channel option that passes handles
+
+fork({ ipc: true }) opens a socketpair set up as a child_process IPC
+channel (JSON messages, handles passed with SCM_RIGHTS). The parent
+gets it as child.ipc and the child as require('node:fork').parentIpc.
+It keeps the loop alive only while it has 'message' or 'disconnect'
+listeners, and a grandchild doesn't inherit it. fork-server uses it to
+hand keep-alive connections between workers.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Confab-Link: https://confabulous.dev/sessions/89a94e6b-a94e-48ba-820e-69d9533944e6
+---
+ doc/api/fork.md                   | 35 ++++++++++++
+ lib/fork.js                       |  1 +
+ lib/internal/fork.js              | 94 +++++++++++++++++++++++++++----
+ test/parallel/test-fork-ipc.js    | 89 +++++++++++++++++++++++++++++
+ test/parallel/test-fork-module.js |  2 +-
+ 5 files changed, 208 insertions(+), 13 deletions(-)
+ create mode 100644 test/parallel/test-fork-ipc.js
+
+diff --git a/doc/api/fork.md b/doc/api/fork.md
+index c6564b8e..7e1ebe6a 100644
+--- a/doc/api/fork.md
++++ b/doc/api/fork.md
+@@ -66,6 +66,10 @@ added: REPLACEME
+   * `channel` {boolean} Create a connected socket pair before forking: the
+     parent gets one end as [`child.channel`][], the child the other as
+     [`parentChannel`][]. **Default:** `false`.
++  * `ipc` {boolean} Create an IPC channel: the parent gets one end as
++    [`child.ipc`][], the child the other as [`parentIpc`][]. Both have the
++    message API of a [`child_process`][] IPC channel, so they can pass handles
++    (sockets, servers). **Default:** `false`.
+ * Returns: {ForkedChild|integer} A [`ForkedChild`][] in the parent, `0` in the
+   child.
+ 
+@@ -136,6 +140,28 @@ In a child forked with `{ channel: true }`, the socket connected to the
+ parent's [`child.channel`][]. `null` otherwise. Like any socket it keeps the
+ child's event loop alive until it is closed or `unref()`'d.
+ 
++## `parentIpc`
++
++<!-- YAML
++added: REPLACEME
++-->
++
++* {EventEmitter|null}
++
++In a child forked with `{ ipc: true }`, the child's end of the IPC channel;
++`null` otherwise. It has `send(message[, sendHandle][, options][, callback])`,
++`disconnect()` and `connected`, and emits `'message'` (with the message and
++any handle) and `'disconnect'`, like `process` in a [`child_process`][] child.
++It keeps the event loop alive only while it has `'message'` or `'disconnect'`
++listeners. A child of this child doesn't inherit it.
++
++A connected TCP socket can move to the other process by sending its raw
++handle: stop reading first (`socket._handle.readStop()`), send
++`socket._handle`, and `destroy()` the socket once the send's callback runs.
++Closing this process's descriptor doesn't end the connection. The receiver
++wraps the handle with `new net.Socket({ handle, readable: true, writable: true })`.
++Bytes the sender already read are not moved with it.
++
+ ## Class: `ForkedChild`
+ 
+ <!-- YAML
+@@ -179,6 +205,13 @@ be reaped before the parent has read that data: wait for `'close'`, not
+ The parent's end of the socket pair when the child was forked with
+ `{ channel: true }`; `null` otherwise.
+ 
++### `child.ipc`
++
++* {EventEmitter|null}
++
++The parent's end of the IPC channel when the child was forked with
++`{ ipc: true }`; `null` otherwise. Same API as [`parentIpc`][].
++
+ ### `child.exitCode`
+ 
+ * {integer|null}
+@@ -249,9 +282,11 @@ for (let i = 0; i < 4; i++) {
+ [`afterFork`]: #afterforkfn
+ [`beforeFork`]: #beforeforkfn
+ [`child.channel`]: #childchannel
++[`child.ipc`]: #childipc
+ [`child_process`]: child_process.md
+ [`fork()`]: #forkoptions
+ [`parentChannel`]: #parentchannel
++[`parentIpc`]: #parentipc
+ [`server.listen()`]: net.md#serverlisten
+ [`socket.destroy()`]: net.md#socketdestroyerror
+ [`socket.end()`]: net.md#socketenddata-encoding-callback
+diff --git a/lib/fork.js b/lib/fork.js
+index e88ceca2..a315e23a 100644
+--- a/lib/fork.js
++++ b/lib/fork.js
+@@ -12,4 +12,5 @@ module.exports = {
+   listen: forkImpl.listen,
+   ForkedChild: forkImpl.ForkedChild,
+   get parentChannel() { return forkImpl.parentChannel; },
++  get parentIpc() { return forkImpl.parentIpc; },
+ };
+diff --git a/lib/internal/fork.js b/lib/internal/fork.js
+index 8622a91f..d5d3217a 100644
+--- a/lib/internal/fork.js
++++ b/lib/internal/fork.js
+@@ -114,13 +114,53 @@ function startWatcher() {
+   sigchld = wrap;
+ }
+ 
++// An IPC channel on one end of a socket pair: the same message protocol as
++// child_process (send(message, handle), 'message', 'disconnect'), so sockets
++// and servers can be passed between parent and child. Like process.send() in
++// a child_process child, it keeps the event loop alive only while it has
++// 'message' or 'disconnect' listeners.
++function makeIpc(fd) {
++  const { Pipe, constants: PipeConstants } = internalBinding('pipe_wrap');
++  const { setupChannel } = require('internal/child_process');
++  const pipe = new Pipe(PipeConstants.IPC);
++  const err = pipe.open(fd);
++  if (err) throw new ErrnoException(err, 'uv_pipe_open');
++  pipe.unref();
++  const ipc = new EventEmitter();
++  const control = setupChannel(ipc, pipe, 'json');
++  ipc.on('newListener', (name) => {
++    if (name === 'message' || name === 'disconnect') control.refCounted();
++  });
++  ipc.on('removeListener', (name) => {
++    if (name === 'message' || name === 'disconnect') control.unrefCounted();
++  });
++  return ipc;
++}
++
++// Closes this process's copy of an inherited IPC channel, without the
++// 'disconnect' the real owner would see.
++function dropIpc(ipc) {
++  const { kChannelHandle } = require('internal/child_process');
++  ipc.removeAllListeners();
++  const handle = ipc[kChannelHandle];
++  if (handle) {
++    handle.readStop();
++    handle.close();
++  }
++  ipc[kChannelHandle] = null;
++  ipc.channel = null;
++  ipc.connected = false;
++}
++
+ class ForkedChild extends EventEmitter {
+-  constructor(pid, channel) {
++  constructor(pid, channel, ipc = null) {
+     super();
+     this.pid = pid;
+     // A net.Socket connected to the child's parentChannel, when the fork
+     // was made with { channel: true }; otherwise null.
+     this.channel = channel;
++    // The parent's end of the IPC channel ({ ipc: true }), or null.
++    this.ipc = ipc;
+     this.exitCode = null;
+     this.signalCode = null;
+     this[kRefed] = true;
+@@ -175,6 +215,7 @@ class ForkedChild extends EventEmitter {
+ // end. destroy() closes this process's descriptor only; the parent's copy
+ // is untouched.
+ let parentChannel = null;
++let parentIpc = null;
+ function dropInheritedChildren() {
+   for (const child of children.values()) {
+     // The parent's listeners on these objects must not run in the child.
+@@ -185,6 +226,7 @@ function dropInheritedChildren() {
+       child.channel.on('error', () => {});
+       child.channel.destroy();
+     }
++    if (child.ipc !== null) dropIpc(child.ipc);
+   }
+   children.clear();
+   refedChildren = 0;
+@@ -195,6 +237,22 @@ function dropInheritedChildren() {
+   // A grandchild doesn't own its parent's channel to the grandparent.
+   parentChannel?.destroy();
+   parentChannel = null;
++  if (parentIpc !== null) dropIpc(parentIpc);
++  parentIpc = null;
++}
++
++function socketpair() {
++  const fds = binding.socketpair();
++  if (typeof fds === 'number') {
++    throw new UVException({ errno: fds, syscall: 'socketpair' });
++  }
++  return fds;
++}
++
++function closePair(fds) {
++  if (fds === null) return;
++  closeSync(fds[0]);
++  closeSync(fds[1]);
+ }
+ 
+ function wrapChannelFd(fd) {
+@@ -249,10 +307,11 @@ function resetChildState() {
+ 
+ function fork(options = kEmptyObject) {
+   validateObject(options, 'options');
+-  const { gc = true, timeout = 1000, channel = false } = options;
++  const { gc = true, timeout = 1000, channel = false, ipc = false } = options;
+   validateBoolean(gc, 'options.gc');
+   validateUint32(timeout, 'options.timeout');
+   validateBoolean(channel, 'options.channel');
++  validateBoolean(ipc, 'options.ipc');
+   if (forking) {
+     throw new ERR_INVALID_STATE('fork() cannot be called from a fork hook');
+   }
+@@ -266,19 +325,19 @@ function fork(options = kEmptyObject) {
+     // Started before the first fork so no SIGCHLD can be missed.
+     startWatcher();
+     let fds = null;
+-    if (channel) {
+-      fds = binding.socketpair();
+-      if (typeof fds === 'number') {
+-        throw new UVException({ errno: fds, syscall: 'socketpair' });
+-      }
++    let ipcFds = null;
++    try {
++      if (channel) fds = socketpair();
++      if (ipc) ipcFds = socketpair();
++    } catch (e) {
++      closePair(fds);
++      throw e;
+     }
+ 
+     const pid = binding.fork(timeout, gc, lastStats);
+     if (pid < 0) {
+-      if (fds !== null) {
+-        closeSync(fds[0]);
+-        closeSync(fds[1]);
+-      }
++      closePair(fds);
++      closePair(ipcFds);
+       throw new UVException({
+         errno: pid,
+         syscall: 'fork',
+@@ -291,6 +350,10 @@ function fork(options = kEmptyObject) {
+         closeSync(fds[0]);
+         parentChannel = wrapChannelFd(fds[1]);
+       }
++      if (ipcFds !== null) {
++        closeSync(ipcFds[0]);
++        parentIpc = makeIpc(ipcFds[1]);
++      }
+       const after = ArrayPrototypeSlice(afterForkHooks);
+       for (let i = 0; i < after.length; i++) after[i]();
+       return 0;
+@@ -300,7 +363,12 @@ function fork(options = kEmptyObject) {
+       closeSync(fds[1]);
+       parentEnd = wrapChannelFd(fds[0]);
+     }
+-    const child = new ForkedChild(pid, parentEnd);
++    let ipcEnd = null;
++    if (ipcFds !== null) {
++      closeSync(ipcFds[1]);
++      ipcEnd = makeIpc(ipcFds[0]);
++    }
++    const child = new ForkedChild(pid, parentEnd, ipcEnd);
+     children.set(pid, child);
+     refedChildren++;
+     updateWatcherRef();
+@@ -319,4 +387,6 @@ module.exports = {
+   lastStats,
+   // The child's end of fork({ channel: true }); null otherwise.
+   get parentChannel() { return parentChannel; },
++  // The child's end of fork({ ipc: true }); null otherwise.
++  get parentIpc() { return parentIpc; },
+ };
+diff --git a/test/parallel/test-fork-ipc.js b/test/parallel/test-fork-ipc.js
+new file mode 100644
+index 00000000..dfc2e9c6
+--- /dev/null
++++ b/test/parallel/test-fork-ipc.js
+@@ -0,0 +1,89 @@
++// Flags: --experimental-fork --no-warnings
++'use strict';
++// fork({ ipc: true }): messages both ways, and a connected TCP socket passed
++// from the parent to the child (and back), which keeps serving the same
++// client connection. A grandchild doesn't inherit the channel.
++const common = require('../common');
++if (!common.isLinux) common.skip('node:fork is Linux-only');
++
++const assert = require('assert');
++const net = require('net');
++const { fork } = require('node:fork');
++
++const child = fork({ ipc: true, gc: false });
++if (child === 0) {
++  const { parentIpc, parentChannel } = require('node:fork');
++  assert.strictEqual(parentChannel, null);
++  parentIpc.on('message', (msg, handle) => {
++    if (msg.t === 'ping') return parentIpc.send({ t: 'pong', n: msg.n + 1 });
++    if (msg.t === 'socket') {
++      // A raw TCP handle: the child takes over the connection.
++      const s = new net.Socket({ handle, readable: true, writable: true });
++      s.once('data', (d) => {
++        // Hand it back once the reply is written: stop reading first so no
++        // bytes are taken here.
++        s._handle.readStop();
++        s.write(`child ${process.pid} got ${d}`, () => {
++          parentIpc.send({ t: 'back' }, s._handle, () => s.destroy());
++        });
++      });
++      return;
++    }
++    if (msg.t === 'grandchild') {
++      const g = fork({ gc: false });
++      if (g === 0) {
++        // The inherited channel is closed in the grandchild.
++        process.exit(require('node:fork').parentIpc === null ? 0 : 1);
++      }
++      g.on('exit', (code) => parentIpc.send({ t: 'grandchild', code }));
++      return;
++    }
++    if (msg.t === 'bye') parentIpc.disconnect();
++  });
++  return;
++}
++
++assert.strictEqual(child.channel, null);
++const server = net.createServer(common.mustCall((conn) => {
++  // Pass the accepted connection to the child.
++  conn._handle.readStop();
++  child.ipc.send({ t: 'socket' }, conn._handle, common.mustCall(() => {
++    conn.destroy();
++    client.write('hello');
++  }));
++}));
++let client;
++const steps = [];
++child.ipc.on('message', common.mustCallAtLeast((msg, handle) => {
++  steps.push(msg.t);
++  if (msg.t === 'pong') {
++    assert.strictEqual(msg.n, 2);
++    server.listen(0, '127.0.0.1', () => {
++      client = net.connect(server.address().port, '127.0.0.1');
++      let got = '';
++      client.setEncoding('utf8');
++      client.on('data', (d) => {
++        got += d;
++        if (got === `child ${child.pid} got hello`) client.write('again');
++        else if (got.endsWith('parent got again')) {
++          client.end();
++          server.close();
++          child.ipc.send({ t: 'grandchild' });
++        }
++      });
++    });
++  } else if (msg.t === 'back') {
++    // The connection is back in the parent, still open.
++    const s = new net.Socket({ handle, readable: true, writable: true });
++    s.once('data', (d) => s.end(`parent got ${d}`));
++  } else if (msg.t === 'grandchild') {
++    assert.strictEqual(msg.code, 0);
++    child.ipc.send({ t: 'bye' });
++  }
++}, 3));
++child.ipc.on('disconnect', common.mustCall());
++child.on('exit', common.mustCall((code) => {
++  assert.strictEqual(code, 0);
++  assert.deepStrictEqual(steps, ['pong', 'back', 'grandchild']);
++}));
++child.ipc.send({ t: 'ping', n: 1 });
+diff --git a/test/parallel/test-fork-module.js b/test/parallel/test-fork-module.js
+index 03989108..b2e780ca 100644
+--- a/test/parallel/test-fork-module.js
++++ b/test/parallel/test-fork-module.js
+@@ -18,7 +18,7 @@ spawnSyncAndAssert(process.execPath, [
+   '-e',
+   `const assert = require('assert');
+    const m = require('node:fork');
+-   assert.deepStrictEqual(Object.keys(m).sort(), ['ForkedChild', 'afterFork', 'beforeFork', 'fork', 'listen', 'parentChannel']);
++   assert.deepStrictEqual(Object.keys(m).sort(), ['ForkedChild', 'afterFork', 'beforeFork', 'fork', 'listen', 'parentChannel', 'parentIpc']);
+    assert.throws(() => require('fork'), { code: 'MODULE_NOT_FOUND' });`,
+ ], { status: 0, stderr: /ExperimentalWarning: node:fork is an experimental feature/ });
+ 
+-- 
+2.51.0
+

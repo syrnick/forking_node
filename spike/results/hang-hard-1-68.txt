@@ -1,0 +1,24 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000ffff9b6f9764 in syscall () from /lib/aarch64-linux-gnu/libc.so.6
+  Id   Target Id                                        Frame 
+* 1    Thread 0xffff9bb85020 (LWP 68) "node-MainThread" 0x0000ffff9b6f9764 in syscall () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 1 (Thread 0xffff9bb85020 (LWP 68) "node-MainThread"):
+#0  0x0000ffff9b6f9764 in syscall () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000aaaac484466c in absl::synchronization_internal::FutexWaiter::WaitUntil(std::atomic<int>*, int, absl::synchronization_internal::KernelTimeout) ()
+#2  0x0000aaaac48446e8 in absl::synchronization_internal::FutexWaiter::Wait(absl::synchronization_internal::KernelTimeout) ()
+#3  0x0000aaaac4836f4c in AbslInternalPerThreadSemWait ()
+#4  0x0000aaaac4819d00 in absl::CondVar::WaitCommon(absl::Mutex*, absl::synchronization_internal::KernelTimeout) ()
+#5  0x0000aaaac32a1564 in v8::internal::IsolateSafepoint::EnterLocalSafepointScope() ()
+#6  0x0000aaaac32a25e4 in v8::internal::SafepointScope::SafepointScope(v8::internal::Isolate*, v8::internal::GlobalSafepointForSharedSpaceIsolateTag) ()
+#7  0x0000aaaac320db48 in v8::internal::Heap::PerformGarbageCollection(v8::internal::GarbageCollector, v8::internal::GarbageCollectionReason, char const*) ()
+#8  0x0000aaaac320e8c8 in v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::internal::PerformHeapLimitCheck, v8::internal::PerformIneffectiveMarkCompactCheck)::{lambda()#2}::operator()() const ()
+#9  0x0000aaaac3211094 in void heap::base::Stack::SetMarkerAndCallbackImpl<v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::internal::PerformHeapLimitCheck, v8::internal::PerformIneffectiveMarkCompactCheck)::{lambda()#2}>(heap::base::Stack*, void*, void const*) ()
+#10 0x0000aaaac3d256a4 in PushAllRegistersAndIterateStack ()
+#11 0x0000aaaac320f094 in v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::internal::PerformHeapLimitCheck, v8::internal::PerformIneffectiveMarkCompactCheck) ()
+#12 0x0000aaaac313dc14 in v8::internal::(anonymous namespace)::InvokeGC(v8::Isolate*, v8::internal::(anonymous namespace)::GCOptions) ()
+#13 0x0000aaaac313e28c in v8::internal::GCExtension::GC(v8::FunctionCallbackInfo<v8::Value> const&) ()
+#14 0x0000aaaac3d9f460 in Builtins_CallApiCallbackOptimizedNoProfiling ()
+Backtrace stopped: previous frame identical to this frame (corrupt stack?)
+[Inferior 1 (process 68) detached]

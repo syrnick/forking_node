@@ -1,0 +1,98 @@
+{
+  "mode": "storm",
+  "forkImpl": "api",
+  "forkGc": true,
+  "node": "v26.13.1",
+  "arch": "arm64",
+  "app": "big",
+  "execArgv": [
+    "--expose-gc",
+    "--allow-natives-syntax",
+    "--experimental-fork",
+    "--expose-internals",
+    "--no-warnings"
+  ],
+  "runs": 10000,
+  "parallel": 4,
+  "seconds": 3569,
+  "failures": 5,
+  "failureSamples": [
+    {
+      "error": "timeout after 10000ms on /storm"
+    },
+    {
+      "pid": 66294,
+      "error": "no selftest response",
+      "ex": {
+        "exited": false,
+        "hang": true,
+        "ms": 34011,
+        "dump": "/spike/results/hang-arm64-storm-4416-66294.txt"
+      }
+    },
+    {
+      "pid": 66305,
+      "error": "no selftest response",
+      "ex": {
+        "exited": false,
+        "hang": true,
+        "ms": 15156,
+        "dump": "/spike/results/hang-arm64-storm-4416-66305.txt"
+      }
+    },
+    {
+      "pid": 66316,
+      "error": "no selftest response",
+      "ex": {
+        "exited": false,
+        "hang": true,
+        "ms": 159,
+        "dump": "/spike/results/hang-arm64-storm-4416-66316.txt"
+      }
+    },
+    {
+      "pid": 66327,
+      "error": "no selftest response",
+      "ex": {
+        "exited": false,
+        "hang": true,
+        "ms": 144,
+        "dump": "/spike/results/hang-arm64-storm-4416-66327.txt"
+      }
+    }
+  ],
+  "turbofanChildren": 9996,
+  "distinctMathRandom": 9996,
+  "leakChecks": 2500,
+  "masterBaseline": {
+    "threads": "DelayedTaskSche,node-MainThread,node-V8Worker,node-V8Worker,node-V8Worker,node-V8Worker",
+    "fds": 20,
+    "rssMB": 154.67578125
+  },
+  "masterEnd": {
+    "threads": "DelayedTaskSche,node-MainThread,node-V8Worker,node-V8Worker,node-V8Worker,node-V8Worker",
+    "fds": 20,
+    "children": 0,
+    "rssMB": 94.015625
+  },
+  "forkCallMs": {
+    "n": 10000,
+    "min": 14.33,
+    "p10": 18.17,
+    "median": 20.96,
+    "p90": 25.06,
+    "max": 3199.22
+  },
+  "forkPauseMs": {
+    "n": 10000,
+    "min": 14.23,
+    "p10": 18.04,
+    "median": 20.83,
+    "p90": 24.92,
+    "max": 3192.7
+  },
+  "forkLog": {
+    "attempts": 10000,
+    "refusals": {}
+  }
+}

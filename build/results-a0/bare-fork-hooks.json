@@ -1,0 +1,104 @@
+{
+  "app": "bare",
+  "mode": "fork-hooks",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/build/node-v26.13.1/out/Release/node",
+  "ready": {
+    "event": "ready",
+    "mode": "fork-hooks",
+    "port": 39400,
+    "bootMs": 19.03,
+    "loadMs": 3.44,
+    "workers": [
+      {
+        "pid": 125,
+        "forkCallMs": 4.84,
+        "forkToListeningMs": 13.94
+      },
+      {
+        "pid": 136,
+        "forkCallMs": 2.91,
+        "forkToListeningMs": 9.15
+      },
+      {
+        "pid": 147,
+        "forkCallMs": 2.71,
+        "forkToListeningMs": 6.28
+      },
+      {
+        "pid": 158,
+        "forkCallMs": 2.83,
+        "forkToListeningMs": 4.8
+      }
+    ],
+    "atMs": 32
+  },
+  "load": {
+    "concurrency": 32,
+    "seconds": 30,
+    "requests": 1645268,
+    "ok": 1645268,
+    "rps": 54840,
+    "latencyMs": {
+      "p50": 0.54,
+      "p90": 0.69,
+      "p99": 1.15,
+      "max": 17.84
+    },
+    "errors": 0,
+    "errorSamples": [],
+    "invalid": 0,
+    "invalidSamples": [],
+    "perWorker": {
+      "125": 217467,
+      "136": 215383,
+      "147": 890365,
+      "158": 322053
+    },
+    "collected": {
+      "/id": 548423
+    },
+    "duplicates": {}
+  },
+  "killed": null,
+  "exit": {
+    "event": "exit",
+    "mode": "fork-hooks",
+    "workers": [
+      {
+        "pid": 125,
+        "forkCallMs": 4.84,
+        "forkToListeningMs": 13.94,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 136,
+        "forkCallMs": 2.91,
+        "forkToListeningMs": 9.15,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 147,
+        "forkCallMs": 2.71,
+        "forkToListeningMs": 6.28,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "pid": 158,
+        "forkCallMs": 2.83,
+        "forkToListeningMs": 4.8,
+        "exitCode": 0,
+        "signal": null
+      }
+    ],
+    "atMs": 30544
+  },
+  "serverExit": {
+    "code": 0,
+    "signal": null
+  }
+}

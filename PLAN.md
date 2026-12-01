@@ -124,15 +124,25 @@ If children crash or hang in ways that joined threads would not fix, stop here.
 - Expose a minimal JS surface: `fork()` returning the child PID or 0, and `beforeFork` and `afterFork` hook registration.
 - Refuse to fork from a `worker_threads` worker, with the inspector attached, or with other isolates alive.
 - Decided Nov 20, 2026 (see `M2_SCOPE.md`): the API is `node:fork` behind `--experimental-fork`; the pre-fork GC (steps 1 and 2) is on by default with `fork({ gc: false })` to skip it; the M2 sanitizer gate requires AddressSanitizer, with ThreadSanitizer best effort.
+- Decided Nov 20, 2026 (application-track review): three additions to `node:fork`, built after the M2 gate and before A0 and A3. They don't change the M2 gate.
+  - **Child handle.** In the parent, `fork()` returns a `ForkedChild` with `pid`, `kill(signal)` and an `'exit'` event (code, signal); the child still gets 0. Reaping uses a SIGCHLD watcher that calls `waitpid()` only for pids `node:fork` created, so `child_process` keeps working. (libuv reaps only its own process handles, `uv__wait_children()`, so forked children otherwise stay zombies with no exit notification.)
+  - **Channel.** `fork({ channel: true })` creates a socketpair before the fork and gives each side a duplex stream: `child.channel` in the parent, `parentChannel` in the child. Node has no public socketpair API. Phase 5's per-worker control socket and A3's result pipe use it.
+  - **Listen helper.** A `node:fork` function that binds and listens on a TCP address without accepting and returns the descriptor; workers call `server.listen({ fd })` after the fork. `net.Server.listen()` accepts at once (`pauseOnConnect` still accepts), so this needs native code.
+  - The pre-fork thread check stays strict: no unsafe override for thread-using libraries.
 
 ### Phase 5: server manager
 
 A plain JavaScript package on top of the binding, mirroring Puma's cluster mode.
 
-- Master and worker roles, worker count configuration, a control socket pair per worker created before the fork.
+- Master and worker roles, worker count configuration, a control socket pair per worker created before the fork (`fork({ channel: true })`).
 - Respawn on exit, phased restart, graceful shutdown with timeout, heartbeat-based hung-worker detection.
 - Recycling limits by request count and by memory.
 - Adapters so an existing `http.Server` or framework app can be handed over with a few lines.
+- Decided Nov 23, 2026 (see `M3_SCOPE.md`):
+  - The manager is a package in this repo (`packages/fork-server/`), plain JS on the patched Node with `--experimental-fork`. It is not part of the Node patch series.
+  - Both accept modes are built: a shared socket held by the master, and a socket per worker (`reusePort`). The M3 tests choose the default. `reusePort` restarts are tested with the kernel's `net.ipv4.tcp_migrate_req` on, plus one run with it off.
+  - Phased restart means rolling replacement of workers from the current master. Code reload (a new master that takes over the listening socket) is written down as a follow-up, not built in M3.
+  - The M3 throughput and latency threshold (3%) is measured against `cluster` on the same patched binary. The official binary's numbers are reported beside it, and the build gap (A4 B.1) is a separate item.
 
 ### Phase 6: copy-on-write tuning
 
@@ -211,7 +221,7 @@ Testing has to answer two separate questions: is a forked worker correct, and do
 **Open questions**
 
 - ~~Which Node LTS release do we pin to?~~ Decided: v26.13.1 (Active LTS), see Handoff notes.
-- Is one master with one isolate enough, or do target apps rely on `worker_threads`?
+- Is one master with one isolate enough, or do target apps rely on `worker_threads`? The common real-world case is pino transports (`pino.transport()` runs in a worker thread), which make `fork()` refuse; A1 records how often this blocks an app.
 - What is the reference application for the benchmarks?
 - Do we need container-aware behaviour, such as memory limits that count shared pages per cgroup?
 
@@ -221,8 +231,9 @@ Each milestone ends at a gate. A failed gate stops the work or sends it back, so
 
 1. **M0, spike (phase 0).** Gate: a forked child serves requests, survives 1,000 forced GCs and reaches the optimizing compiler; worker start time is measured. Fail means stop.
 2. **M1, safe fork (phases 1 to 3).** Gate: upstream libuv and Node suites pass; the master is provably single-threaded at every fork; all correctness tests pass except the hooks, `worker_threads` refusal and randomness rows, which need Phase 4 and moved to M2 (decided Nov 19, 2026; see `M1_SCOPE.md`). **Status: passed Nov 19, 2026 on linux/arm64** (results in `M1_SCOPE.md`, "Gate result").
-3. **M2, usable fork (phase 4).** Gate: the 10,000-cycle fork storm and sanitizer runs are clean; fork pause is within budget; the hooks, `worker_threads` refusal and randomness correctness tests pass.
-4. **M3, server (phase 5).** Gate: one-hour fork-under-load run with zero replacement-related failures; throughput and latency within 3% of the `cluster` baseline; worker start at most 10% of cold boot.
+3. **M2, usable fork (phase 4).** Gate: the 10,000-cycle fork storm and sanitizer runs are clean; fork pause is within budget; the hooks, `worker_threads` refusal and randomness correctness tests pass. **Status: passed Nov 20, 2026 on linux/arm64** (results in `M2_SCOPE.md`, "Gate result"; ThreadSanitizer was best effort and V8's own TSan mode is x64-only).
+4. **M3, server (phase 5).** Gate: one-hour fork-under-load run with zero replacement-related failures; throughput and latency within 3% of the `cluster` baseline; worker start at most 10% of cold boot. (Baseline: `cluster` on the same binary, decided Nov 23, 2026.) **Status: met Nov 23, 2026 on linux/arm64, with two app-specific exceptions accepted Nov 24, 2026** (`M3_SCOPE.md`). The one-hour runs had zero failures in both accept modes. Throughput and p50 are within 3% on every app with `reusePort`. Accepted exceptions: Prisma 7 p99 +8% (from forking, not the manager) and Prisma 6 worker start at 23% of cold boot (its `afterFork` starts the query engine). The accept default is `auto`.
+   - **Demo app (after M3, Nov 24, 2026):** a synthetic Next.js server with a 30 s warm-up (`apps/demo-next`, `DEMO_SCOPE.md`). Parallel data warm-up with overlap (#4 + #6) reaches full speed 13.3 s from start, against 35.8 s with a serial warm-up in the master (#5) and 42.7 s with `cluster`. It uses 30% less memory than `cluster`. Serving cold and rolling onto warm workers (#7, now the manager's `warm` hook) answers at 0.3 s and is warm at 17.1 s; a code cache taken after warm-up (#3) cuts boot 6.5%, Node's compile cache (#1) nothing. With workers crashing at a constant rate (Nov 25), fork serves 1.3x (1 crash in 50,000 requests) to 2.8x (1 in 10,000) as much as `cluster`: a fork replacement listens in 70-120 ms, a `cluster` one after 36-41 s of warm-up. Tainting (Nov 26, fork-server's new default for uncaught exceptions: replace, then drain) removes the failed requests of each crash (0 instead of 10-15). Connection handoff and balancing (Nov 27; Node patch 0016 `fork({ ipc: true })`, fork-server `handoff`/`balance`) keep connections evenly spread with no reconnects, but recover only 3-4 of the 13 points lost to taints: a fresh fork runs at about a third of normal speed for its first second. Open: a 2.5x steady p99 on workers forked from a warm master, grouped with the Prisma 7 tail.
 5. **M4, memory (phase 6).** Gate: memory per worker at most 70% of baseline after 10 minutes of load; 24-hour soak is clean.
 6. **M5, trial.** Run one real service on the fork build beside a `cluster` control group and compare memory, latency and incident counts.
 
@@ -234,37 +245,38 @@ Framework and library behaviours listed here are hypotheses. Pin exact versions 
 
 ### Shared harness
 
-- **Listen without accepting.** In Node, `listen()` starts accepting immediately. The master must bind the socket and keep the descriptor; each worker calls `listen({fd})` after the fork. Frameworks that call `listen()` themselves need the call intercepted in the master and replayed in the worker.
-- **Accept distribution.** Several workers polling one inherited socket can load them unevenly. Record requests served per worker in every run.
+- **Listen without accepting.** In Node, `listen()` starts accepting immediately. The master binds the socket with the `node:fork` listen helper (Phase 4 additions) and keeps the descriptor; each worker calls `listen({fd})` after the fork. Frameworks that call `listen()` themselves need the call intercepted in the master and replayed in the worker.
+- **Accept distribution.** Several workers polling one inherited socket can load them unevenly. Record requests served per worker in every run. A2 also runs a per-worker `reusePort` variant (each worker binds its own socket after the fork; the kernel balances, but the master holds no socket and connections queued on a replaced worker are reset).
 - **Three run modes for every app.**
   - `cluster`: stock Node with `cluster`, the baseline.
-  - `fork-naive`: preload everything, including connections, with no hooks. This mode exists to show what breaks.
+  - `fork-naive`: preload everything, including connections, with no hooks. This mode exists to show what breaks. "Naive" means no hooks, not an unsafe fork: when a library's threads make `fork()` refuse, the refusal is the recorded result.
   - `fork-hooks`: preload code only; close shared resources in `beforeFork` and open them in `afterFork`.
 - **Response validation.** The load generator checks response bodies against expected values, not only status codes.
+- **Where it runs.** Correctness and performance runs both use the local Docker VM (decided Nov 20, 2026). VM numbers are accepted for the A2 and M3 thresholds; the report states the environment. Only linux/arm64 has passed the runtime gates so far.
 
 ### Request-handling applications
 
 | App | Why it is in the set |
 | --- | --- |
 | Express + `pg` | Minimal baseline |
-| Fastify or NestJS | Large dependency tree, so boot savings are visible |
-| Next.js (one SSR page, one API route) | Owns its own server startup; has spawned helper processes in past versions |
+| NestJS | Large dependency tree, so boot savings are visible (chosen over Fastify, Nov 20, 2026) |
+| Next.js (one SSR page, one API route) | Owns its own server startup; has spawned helper processes in past versions. Run through a custom server (`next()` plus `getRequestHandler()`) so the harness owns `listen()`; try `next start` once and record what happens |
 | Prisma 7 with a driver adapter | Pure JS client; the connection pool lives in the JS driver |
-| Prisma 6 with the Rust query engine | Expected-hostile case: a native engine with its own threads |
+| Prisma 6 with the Rust query engine | Expected-hostile case: a native engine with its own threads. Expected result once the engine has started: `fork()` refuses (`EAGAIN`, other threads) rather than a broken child |
 
 Checks for each app, in each mode:
 
 - **Correctness under load:** every response validates.
 - **No shared connections:** a database or Redis socket opened before the fork and used by two workers corrupts the protocol. `fork-naive` should expose this; `fork-hooks` must not show it.
-- **Unique IDs:** UUID and nanoid libraries pool random bytes, and Node's `crypto.randomUUID` caches entropy. Generate IDs in every worker right after the fork and assert no duplicates across siblings.
+- **Unique IDs:** generate IDs in every worker right after the fork and assert no duplicates across siblings. Node's own caches (`crypto.randomUUID`, `randomInt`, `Math.random`) are reset in the child since M2; userland pools are not. The likely duplicate cases are nanoid's byte pool and older `uuid` versions with their own pool.
 - **Duplicated timers:** intervals and scheduled jobs created at preload fire in every worker. Count firings.
 - **Thread-using libraries:** pino transports (worker threads), `sharp`, OpenTelemetry and APM agents. Record whether the fork is refused, the library breaks in the child, or it works after re-initialising in `afterFork`.
-- **Lifecycle:** phased restart and worker recycling with zero failed requests.
 - **Gains:** worker start time, memory per worker (PSS) and steady-state throughput against the `cluster` mode.
+- **Lifecycle (A2, needs the M3 server manager):** phased restart and worker recycling with zero failed requests.
 
 ### Background jobs
 
-Setup: a parent process preloads the job code and dequeues from a Redis queue (BullMQ or a plain list). The job payload is already in the parent's memory at fork time, so the child needs no serialisation. The child runs the job, reports the result over a pipe and exits; the parent acknowledges the job.
+Setup: a parent process preloads the job code and dequeues from a Redis queue (BullMQ or a plain list). The job payload is already in the parent's memory at fork time, so the child needs no serialisation. The child runs the job, reports the result over `fork({ channel: true })` and exits; the parent acknowledges the job on the `ForkedChild` `'exit'` event.
 
 Modes to compare:
 
@@ -278,19 +290,19 @@ Measurements:
 - **Per-job overhead,** split into parent fork pause, child thread restart, and child exit and reap.
 - **Throughput** at job lengths of 1 ms, 10 ms, 100 ms and 1 s, to find the break-even job length where fork overhead falls below 5%.
 - **Connection cost:** a child that needs a database connects fresh each time. Measure with and without a connection pooler.
-- **Parent stall:** the fork pause blocks the dequeue loop. Measure the resulting cap on jobs per second.
-- **Inherited descriptors:** the child must close the parent's Redis socket without writing to it. Assert the parent's connection is unaffected.
+- **Parent stall:** the fork pause blocks the dequeue loop. Measure the resulting cap on jobs per second with `gc: true` and `gc: false`. M2 measured a 12.9 ms pause with the pre-fork GC and 1.6 ms without (2,000-module app), a cap of roughly 75 and 600 forks per second; job forks are expected to use `gc: false`.
+- **Inherited descriptors:** the parent keeps its Redis connection open across every fork, so `beforeFork` can't close it; the child must drop its copy without touching the protocol. `socket.destroy()` only closes the child's descriptor; `end()` (a TCP shutdown) or a client `quit()` also breaks the parent's connection, and client libraries may do either on disconnect. Assert the parent's connection is unaffected. Decided Nov 20, 2026: rely on application code and the checklist first; a `fork({ keepFds })` option that points every other inherited socket at `/dev/null` in the child is a candidate if A1 and A3 show the hazard is common.
 - **Isolation:** hang a job and kill it, crash a job, and leak memory in a job. The parent and other jobs must be unaffected, and memory must return to baseline after the child exits.
 
 ### Application-track milestones
 
 Each milestone ends at a gate, as in the runtime track. Thresholds are proposed starting points.
 
-1. **A0, harness.** Depends on M2. Gate: listen-in-master and accept-in-worker works for a bare `http.Server`; the three run modes and the validating load generator exist; framework versions are pinned and recorded.
-2. **A1, request-handling compatibility.** Depends on A0. Gate: every app in the table runs in all three modes; every check has a recorded result; every failure in `fork-naive` has either a working `fork-hooks` fix or an entry in a known-incompatible list. Output: a compatibility matrix and a first fork-safety checklist.
-3. **A2, request-handling performance.** Depends on A1 and M3. Gate: for each app that passes A1, worker start time, memory per worker and throughput are measured against `cluster`; the per-worker request distribution is reported.
-4. **A3, background jobs.** Depends on M2; can run in parallel with A1. Gate: all four job modes run correctly against the Redis queue; the overhead breakdown and the break-even job length are measured; the isolation tests pass.
-5. **A4, write-up.** Gate: a report that states which frameworks work unchanged, which need hooks, which are incompatible, and the measured gains for request handling and for short-lived jobs. Hook or server-manager changes found along the way are filed against phases 4 and 5.
+1. **A0, harness.** Depends on M2 and the Phase 4 additions (listen helper, child handle). Gate: listen-in-master and accept-in-worker works for a bare `http.Server`; the three run modes and the validating load generator exist; framework versions are pinned and recorded. **Status: met Nov 20, 2026 on linux/arm64** (`A0_SCOPE.md`).
+2. **A1, request-handling compatibility.** Depends on A0. Gate: every app in the table runs in all three modes; every check has a recorded result; every failure in `fork-naive` has either a working `fork-hooks` fix or an entry in a known-incompatible list. Output: a compatibility matrix and a first fork-safety checklist. **Status: met Nov 20, 2026 on linux/arm64** (`A1_SCOPE.md`, `apps/A1_MATRIX.md`, `doc/fork-safety.md`); found and fixed one runtime bug (patch `0012`).
+3. **A2, request-handling performance.** Depends on A1 and M3. Gate: for each app that passes A1, worker start time, memory per worker and throughput are measured against `cluster`; the per-worker request distribution is reported, for the inherited socket and for `reusePort`; phased restart and worker recycling run with zero failed requests (moved from A1, Nov 20, 2026). **Status: met Nov 23, 2026 on linux/arm64** (`A2_SCOPE.md`): start, memory, throughput and distribution measured Nov 21; phased restart and recycling met under the M3 manager Nov 23 with zero failed requests.
+4. **A3, background jobs.** Depends on M2 and the Phase 4 additions (child handle, channel); can run in parallel with A1. Gate: all four job modes run correctly against the Redis queue; the overhead breakdown and the break-even job length are measured; the isolation tests pass. **Status: met Nov 21, 2026 on linux/arm64** (`A3_SCOPE.md`); found and fixed two runtime bugs (patches `0013`, `0014`).
+5. **A4, write-up.** Gate: a report that states which frameworks work unchanged, which need hooks, which are incompatible, and the measured gains for request handling and for short-lived jobs. Hook or server-manager changes found along the way are filed against phases 4 and 5. **Status: written Nov 21, 2026; lifecycle added Nov 23, 2026** (`A4_REPORT.md`).
 
 ## Sources
 

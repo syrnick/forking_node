@@ -1,0 +1,58 @@
+[New LWP 542]
+[New LWP 541]
+[New LWP 540]
+[New LWP 539]
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000ffff99571d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  Id   Target Id                                         Frame 
+* 1    Thread 0xffff99a67020 (LWP 538) "node-MainThread" 0x0000ffff99571d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  2    Thread 0xffff6a5cdf60 (LWP 542) "libuv-worker"    0x0000ffff99571d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  3    Thread 0xffff69dbdf60 (LWP 541) "libuv-worker"    0x0000ffff99571d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  4    Thread 0xffff695adf60 (LWP 540) "libuv-worker"    0x0000ffff99571d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+  5    Thread 0xffff68d9df60 (LWP 539) "libuv-worker"    0x0000ffff99571d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 5 (Thread 0xffff68d9df60 (LWP 539) "libuv-worker"):
+#0  0x0000ffff99571d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffff995749d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaae94f816c in uv_cond_wait (cond=cond@entry=0xaaaaeece6860 <cond>, mutex=mutex@entry=0xaaaaeece6828 <mutex>) at ../deps/uv/src/unix/thread.c:835
+#3  0x0000aaaae94e28f8 in worker (arg=0x0) at ../deps/uv/src/threadpool.c:77
+#4  0x0000ffff9957580c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#5  0x0000ffff995dbb4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 4 (Thread 0xffff695adf60 (LWP 540) "libuv-worker"):
+#0  0x0000ffff99571d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffff995749d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaae94f816c in uv_cond_wait (cond=cond@entry=0xaaaaeece6860 <cond>, mutex=mutex@entry=0xaaaaeece6828 <mutex>) at ../deps/uv/src/unix/thread.c:835
+#3  0x0000aaaae94e28f8 in worker (arg=0x0) at ../deps/uv/src/threadpool.c:77
+#4  0x0000ffff9957580c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#5  0x0000ffff995dbb4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 3 (Thread 0xffff69dbdf60 (LWP 541) "libuv-worker"):
+#0  0x0000ffff99571d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffff995749d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaae94f816c in uv_cond_wait (cond=cond@entry=0xaaaaeece6860 <cond>, mutex=mutex@entry=0xaaaaeece6828 <mutex>) at ../deps/uv/src/unix/thread.c:835
+#3  0x0000aaaae94e28f8 in worker (arg=0x0) at ../deps/uv/src/threadpool.c:77
+#4  0x0000ffff9957580c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#5  0x0000ffff995dbb4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 2 (Thread 0xffff6a5cdf60 (LWP 542) "libuv-worker"):
+#0  0x0000ffff99571d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffff995749d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaae94f816c in uv_cond_wait (cond=cond@entry=0xaaaaeece6860 <cond>, mutex=mutex@entry=0xaaaaeece6828 <mutex>) at ../deps/uv/src/unix/thread.c:835
+#3  0x0000aaaae94e28f8 in worker (arg=0x0) at ../deps/uv/src/threadpool.c:77
+#4  0x0000ffff9957580c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#5  0x0000ffff995dbb4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 1 (Thread 0xffff99a67020 (LWP 538) "node-MainThread"):
+#0  0x0000ffff99571d4c in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000ffff995749d0 in pthread_cond_wait () from /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000aaaae94f816c in uv_cond_wait (cond=<optimized out>, mutex=<optimized out>) at ../deps/uv/src/unix/thread.c:835
+#3  0x0000aaaae8415c74 in node::NodePlatform::DrainTasks(v8::Isolate*) ()
+#4  0x0000aaaae8221204 [PAC] in node::SpinEventLoopInternal(node::Environment*) ()
+#5  0x0000aaaae83cd934 [PAC] in node::NodeMainInstance::Run() ()
+#6  0x0000aaaae82fa1b0 [PAC] in node::Start(int, char**) ()
+#7  0x0000ffff995184c4 [PAC] in ?? () from /lib/aarch64-linux-gnu/libc.so.6
+#8  0x0000ffff99518598 in __libc_start_main () from /lib/aarch64-linux-gnu/libc.so.6
+#9  0x0000aaaae821c8b0 in _start ()
+[Inferior 1 (process 538) detached]

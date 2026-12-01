@@ -1,0 +1,46 @@
+{
+  "mode": "starttime",
+  "forkImpl": "safe",
+  "forkLog": {
+    "attempts": 202,
+    "refusals": {}
+  },
+  "node": "v26.13.1",
+  "arch": "arm64",
+  "app": "big",
+  "runs": 200,
+  "execArgv": [
+    "--expose-gc",
+    "--allow-natives-syntax",
+    "--expose-internals",
+    "--disable-sigusr1",
+    "--no-warnings"
+  ],
+  "masterAppLoadMs": 385,
+  "coldBootToFirstResponseMs": {
+    "n": 200,
+    "min": 353.43,
+    "p10": 358,
+    "median": 366.67,
+    "p90": 382.74,
+    "max": 410.73
+  },
+  "forkToFirstResponseMs": {
+    "n": 200,
+    "min": 4.34,
+    "p10": 4.49,
+    "median": 4.73,
+    "p90": 5.07,
+    "max": 8.04
+  },
+  "forkSyscallMs": {
+    "n": 200,
+    "min": 1.42,
+    "p10": 1.52,
+    "median": 1.63,
+    "p90": 1.81,
+    "max": 4.81
+  },
+  "forkFailures": [],
+  "ratioMedian": "1.29%"
+}

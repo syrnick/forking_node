@@ -1,0 +1,475 @@
+{
+  "app": "express-pg",
+  "mode": "manager",
+  "accept": "shared",
+  "workers": 4,
+  "node": "v26.13.1",
+  "serverNode": "/build/node-v26.13.1/out/Release/node",
+  "serverCpus": "0-3",
+  "ready": {
+    "event": "ready",
+    "at": 1795493181253,
+    "port": 20048,
+    "accept": "shared",
+    "bootMs": 124.07,
+    "workers": [
+      {
+        "pid": 29,
+        "slot": 0,
+        "forkCallMs": 3.41,
+        "forkToListeningMs": 20.74
+      },
+      {
+        "pid": 44,
+        "slot": 1,
+        "forkCallMs": 4.35,
+        "forkToListeningMs": 17.02
+      },
+      {
+        "pid": 59,
+        "slot": 2,
+        "forkCallMs": 4.95,
+        "forkToListeningMs": 13.51
+      },
+      {
+        "pid": 74,
+        "slot": 3,
+        "forkCallMs": 6.28,
+        "forkToListeningMs": 13.02
+      }
+    ],
+    "mode": "manager",
+    "atMs": 139
+  },
+  "warmup": {
+    "rps": 113804,
+    "ok": 569019,
+    "errors": 0,
+    "invalid": 0
+  },
+  "load": {
+    "loadgens": 6,
+    "concurrency": 66,
+    "keepAlive": true,
+    "seconds": 60.01,
+    "requests": 6375324,
+    "ok": 6375324,
+    "rps": 106238,
+    "latencyMs": {
+      "p50": 0.55,
+      "p90": 1.07,
+      "p99": 1.78,
+      "p999": 4.73,
+      "max": 39.49
+    },
+    "errors": 0,
+    "errorSamples": [],
+    "invalid": 0,
+    "invalidSamples": [],
+    "perWorker": {
+      "29": 226070,
+      "44": 231126,
+      "59": 191879,
+      "74": 250621,
+      "173": 359701,
+      "188": 351763,
+      "203": 305963,
+      "218": 106031,
+      "233": 430136,
+      "248": 429100,
+      "263": 395425,
+      "278": 409803,
+      "293": 218963,
+      "308": 205320,
+      "323": 140568,
+      "338": 38647,
+      "353": 407673,
+      "368": 407808,
+      "383": 437140,
+      "398": 410513,
+      "413": 195361,
+      "428": 183283,
+      "443": 42330,
+      "458": 91,
+      "473": 9
+    },
+    "connsPerWorker": {
+      "29": 33,
+      "44": 33,
+      "59": 21,
+      "74": 34,
+      "173": 29,
+      "188": 34,
+      "203": 9,
+      "218": 8,
+      "233": 28,
+      "248": 30,
+      "263": 17,
+      "278": 34,
+      "293": 50,
+      "308": 21,
+      "323": 22,
+      "338": 23,
+      "353": 18,
+      "368": 30,
+      "383": 25,
+      "398": 41,
+      "413": 23,
+      "428": 20,
+      "443": 7,
+      "458": 7,
+      "473": 2
+    },
+    "collected": {},
+    "duplicates": {},
+    "clientCores": [
+      0.63,
+      0.6,
+      0.61,
+      0.6,
+      0.6,
+      0.59
+    ]
+  },
+  "serverCpu": {
+    "perProcessMs": {
+      "master": 300,
+      "worker0": null,
+      "worker1": null,
+      "worker2": null,
+      "worker3": null
+    },
+    "totalMs": 300,
+    "cores": 0,
+    "usPerRequest": 0,
+    "minorFaults": {
+      "master": 48226,
+      "worker0": null,
+      "worker1": null,
+      "worker2": null,
+      "worker3": null
+    },
+    "minorFaultsTotal": 48226,
+    "cpuSplit": {
+      "server": {
+        "cpus": "0,1,2,3",
+        "user": 60.6,
+        "system": 33.1,
+        "idle": 6.4,
+        "steal": 0
+      },
+      "load": {
+        "cpus": "4,5,6,7,8,9",
+        "user": 49.8,
+        "system": 11.1,
+        "idle": 39.1,
+        "steal": 0
+      },
+      "other": {
+        "cpus": "10,11,12,13",
+        "user": 58.4,
+        "system": 20.4,
+        "idle": 21.3,
+        "steal": 0
+      }
+    }
+  },
+  "memory": {
+    "idle": {
+      "procs": {
+        "master": {
+          "pid": 19,
+          "rssMB": 73.5,
+          "pssMB": 35.9,
+          "pssAnonMB": 9.2,
+          "pssFileMB": 26.7,
+          "privateMB": 23.4,
+          "sharedMB": 50.1
+        },
+        "worker0": {
+          "pid": 29,
+          "rssMB": 47.7,
+          "pssMB": 16.7,
+          "pssAnonMB": 11.9,
+          "pssFileMB": 4.8,
+          "privateMB": 8.9,
+          "sharedMB": 38.8
+        },
+        "worker1": {
+          "pid": 44,
+          "rssMB": 47.8,
+          "pssMB": 16.7,
+          "pssAnonMB": 11.9,
+          "pssFileMB": 4.8,
+          "privateMB": 8.9,
+          "sharedMB": 38.9
+        },
+        "worker2": {
+          "pid": 59,
+          "rssMB": 53.6,
+          "pssMB": 18.9,
+          "pssAnonMB": 12.4,
+          "pssFileMB": 6.5,
+          "privateMB": 9.3,
+          "sharedMB": 44.3
+        },
+        "worker3": {
+          "pid": 74,
+          "rssMB": 53.5,
+          "pssMB": 16.8,
+          "pssAnonMB": 10.3,
+          "pssFileMB": 6.5,
+          "privateMB": 5.2,
+          "sharedMB": 48.3
+        }
+      },
+      "totalPssMB": 105,
+      "workerPssMB": 69.1,
+      "meanWorkerPssMB": 17.3,
+      "meanWorkerPrivateMB": 8.1
+    },
+    "warm": {
+      "procs": {
+        "master": {
+          "pid": 19,
+          "rssMB": 73.5,
+          "pssMB": 40.4,
+          "pssAnonMB": 16.5,
+          "pssFileMB": 23.8,
+          "privateMB": 31.6,
+          "sharedMB": 41.9
+        },
+        "worker0": {
+          "pid": 29,
+          "rssMB": 97.1,
+          "pssMB": 63.7,
+          "pssAnonMB": 57,
+          "pssFileMB": 6.7,
+          "privateMB": 55.3,
+          "sharedMB": 41.8
+        },
+        "worker1": {
+          "pid": 44,
+          "rssMB": 102.5,
+          "pssMB": 69,
+          "pssAnonMB": 62.3,
+          "pssFileMB": 6.7,
+          "privateMB": 60.5,
+          "sharedMB": 41.9
+        },
+        "worker2": {
+          "pid": 59,
+          "rssMB": 102.5,
+          "pssMB": 69,
+          "pssAnonMB": 62.3,
+          "pssFileMB": 6.7,
+          "privateMB": 60.5,
+          "sharedMB": 42
+        },
+        "worker3": {
+          "pid": 74,
+          "rssMB": 98.9,
+          "pssMB": 66.1,
+          "pssAnonMB": 59.4,
+          "pssFileMB": 6.7,
+          "privateMB": 57.9,
+          "sharedMB": 41
+        }
+      },
+      "totalPssMB": 308.2,
+      "workerPssMB": 267.8,
+      "meanWorkerPssMB": 67,
+      "meanWorkerPrivateMB": 58.6
+    },
+    "loaded": {
+      "procs": {
+        "master": {
+          "pid": 19,
+          "rssMB": 69.9,
+          "pssMB": 30.5,
+          "pssAnonMB": 6.6,
+          "pssFileMB": 23.9,
+          "privateMB": 16.6,
+          "sharedMB": 53.4
+        },
+        "worker0": {
+          "pid": 29,
+          "error": "ENOENT"
+        },
+        "worker1": {
+          "pid": 44,
+          "error": "ENOENT"
+        },
+        "worker2": {
+          "pid": 59,
+          "error": "ENOENT"
+        },
+        "worker3": {
+          "pid": 74,
+          "error": "ENOENT"
+        }
+      },
+      "totalPssMB": 30.5,
+      "workerPssMB": 0,
+      "meanWorkerPssMB": 0,
+      "meanWorkerPrivateMB": 0
+    }
+  },
+  "killed": null,
+  "exit": {
+    "event": "exit",
+    "mode": "manager",
+    "counts": {
+      "fork": 27,
+      "worker-ready": 26,
+      "recycle": 11,
+      "exit": 27,
+      "restart-start": 3,
+      "restart-done": 2
+    },
+    "atMs": 66378
+  },
+  "serverExit": {
+    "code": 0,
+    "signal": null
+  },
+  "restartsSent": 3,
+  "managerEvents": {
+    "count": {
+      "fork": 27,
+      "worker-ready": 26,
+      "recycle": 11,
+      "exit": 27,
+      "restart-start": 3,
+      "restart-done": 2
+    },
+    "restartMs": {
+      "n": 2,
+      "min": 126.65,
+      "max": 133.54
+    },
+    "workerReadyMs": {
+      "n": 26,
+      "p50": 31.07,
+      "max": 41.75
+    },
+    "unexpectedExits": [],
+    "failures": [],
+    "recycles": 11,
+    "slowHeartbeats": []
+  },
+  "masterSamples": [
+    {
+      "atS": 0,
+      "fds": 23,
+      "threads": 6,
+      "pssMB": 40.4,
+      "children": 4,
+      "zombies": 0
+    },
+    {
+      "atS": 5,
+      "fds": 23,
+      "threads": 6,
+      "pssMB": 39.9,
+      "children": 4,
+      "zombies": 0
+    },
+    {
+      "atS": 10,
+      "fds": 23,
+      "threads": 6,
+      "pssMB": 36.3,
+      "children": 4,
+      "zombies": 0
+    },
+    {
+      "atS": 15,
+      "fds": 23,
+      "threads": 6,
+      "pssMB": 36.5,
+      "children": 4,
+      "zombies": 0
+    },
+    {
+      "atS": 20,
+      "fds": 25,
+      "threads": 6,
+      "pssMB": 36.6,
+      "children": 4,
+      "zombies": 0
+    },
+    {
+      "atS": 25,
+      "fds": 23,
+      "threads": 6,
+      "pssMB": 36,
+      "children": 4,
+      "zombies": 0
+    },
+    {
+      "atS": 30,
+      "fds": 23,
+      "threads": 6,
+      "pssMB": 36,
+      "children": 4,
+      "zombies": 0
+    },
+    {
+      "atS": 35,
+      "fds": 23,
+      "threads": 6,
+      "pssMB": 35.5,
+      "children": 4,
+      "zombies": 0
+    },
+    {
+      "atS": 40,
+      "fds": 25,
+      "threads": 6,
+      "pssMB": 35.9,
+      "children": 4,
+      "zombies": 0
+    },
+    {
+      "atS": 45,
+      "fds": 23,
+      "threads": 6,
+      "pssMB": 35.7,
+      "children": 4,
+      "zombies": 0
+    },
+    {
+      "atS": 50,
+      "fds": 23,
+      "threads": 6,
+      "pssMB": 35.8,
+      "children": 4,
+      "zombies": 0
+    },
+    {
+      "atS": 55,
+      "fds": 23,
+      "threads": 6,
+      "pssMB": 34.2,
+      "children": 4,
+      "zombies": 0
+    },
+    {
+      "atS": 60,
+      "fds": 24,
+      "threads": 6,
+      "pssMB": 30.5,
+      "children": 5,
+      "zombies": 0
+    },
+    {
+      "atS": 60,
+      "fds": 26,
+      "threads": 6,
+      "pssMB": 34.5,
+      "children": 5,
+      "zombies": 1
+    }
+  ]
+}

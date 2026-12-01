@@ -1,0 +1,26 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000ffffb3624234 in pthread_cond_signal () from /lib/aarch64-linux-gnu/libc.so.6
+  Id   Target Id                                         Frame 
+* 1    Thread 0xffffb3b0d020 (LWP 409) "node-MainThread" 0x0000ffffb3624234 in pthread_cond_signal () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 1 (Thread 0xffffb3b0d020 (LWP 409) "node-MainThread"):
+#0  0x0000ffffb3624234 in pthread_cond_signal () from /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000aaaaac7f812c in uv_cond_signal (cond=<optimized out>) at ../deps/uv/src/unix/thread.c:804
+#2  0x0000aaaaab713e14 in node::NodePlatform::PostTaskOnWorkerThreadImpl(v8::TaskPriority, std::unique_ptr<v8::Task, std::default_delete<v8::Task> >, v8::SourceLocation const&) ()
+#3  0x0000aaaaacd7d564 [PAC] in v8::platform::DefaultJobState::CallOnWorkerThread(v8::TaskPriority, std::unique_ptr<v8::Task, std::default_delete<v8::Task> >) ()
+#4  0x0000aaaaacd7d81c in v8::platform::DefaultJobState::NotifyConcurrencyIncrease() [clone .part.0] ()
+#5  0x0000aaaaabbec630 in v8::internal::ConcurrentMarking::TryScheduleJob(v8::internal::GarbageCollector, v8::TaskPriority) ()
+#6  0x0000aaaaabce475c in v8::internal::MarkCompactCollector::MarkLiveObjects() ()
+#7  0x0000aaaaabce6df0 in v8::internal::MarkCompactCollector::CollectGarbage() ()
+#8  0x0000aaaaabc8d9bc in v8::internal::Heap::MarkCompact() ()
+#9  0x0000aaaaabc8e3d8 in v8::internal::Heap::PerformGarbageCollection(v8::internal::GarbageCollector, v8::internal::GarbageCollectionReason, char const*) ()
+#10 0x0000aaaaabc8e8c8 in v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::internal::PerformHeapLimitCheck, v8::internal::PerformIneffectiveMarkCompactCheck)::{lambda()#2}::operator()() const ()
+#11 0x0000aaaaabc91094 in void heap::base::Stack::SetMarkerAndCallbackImpl<v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::internal::PerformHeapLimitCheck, v8::internal::PerformIneffectiveMarkCompactCheck)::{lambda()#2}>(heap::base::Stack*, void*, void const*) ()
+#12 0x0000aaaaac7a56a4 in PushAllRegistersAndIterateStack ()
+#13 0x0000aaaaabc8f094 in v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::internal::PerformHeapLimitCheck, v8::internal::PerformIneffectiveMarkCompactCheck) ()
+#14 0x0000aaaaabbbdc14 in v8::internal::(anonymous namespace)::InvokeGC(v8::Isolate*, v8::internal::(anonymous namespace)::GCOptions) ()
+#15 0x0000aaaaabbbe28c in v8::internal::GCExtension::GC(v8::FunctionCallbackInfo<v8::Value> const&) ()
+#16 0x0000aaaaac81f460 in Builtins_CallApiCallbackOptimizedNoProfiling ()
+Backtrace stopped: previous frame identical to this frame (corrupt stack?)
+[Inferior 1 (process 409) detached]

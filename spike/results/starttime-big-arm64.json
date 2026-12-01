@@ -1,0 +1,55 @@
+{
+  "mode": "starttime",
+  "node": "v26.13.1",
+  "arch": "arm64",
+  "app": "big",
+  "runs": 30,
+  "execArgv": [
+    "--expose-gc",
+    "--allow-natives-syntax"
+  ],
+  "masterAppLoadMs": 441,
+  "coldBootToFirstResponseMs": {
+    "n": 30,
+    "min": 351.23,
+    "p10": 355.94,
+    "median": 364.41,
+    "p90": 379.04,
+    "max": 388.66
+  },
+  "forkToFirstResponseMs": {
+    "n": 30,
+    "min": 3.95,
+    "p10": 3.99,
+    "median": 4.11,
+    "p90": 4.69,
+    "max": 4.93
+  },
+  "forkSyscallMs": {
+    "n": 30,
+    "min": 1.01,
+    "p10": 1.02,
+    "median": 1.07,
+    "p90": 1.34,
+    "max": 1.42
+  },
+  "forkFailures": [
+    {
+      "i": 15,
+      "pid": 453,
+      "error": "timeout after 5000ms on /exit"
+    },
+    {
+      "i": 15,
+      "pid": 453,
+      "error": "no exit",
+      "ex": {
+        "exited": false,
+        "hang": true,
+        "ms": 5157,
+        "dump": "/spike/results/hang-starttime-15-453.txt"
+      }
+    }
+  ],
+  "ratioMedian": "1.13%"
+}
