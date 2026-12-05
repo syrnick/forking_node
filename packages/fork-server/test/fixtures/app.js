@@ -2,6 +2,7 @@
 // Test app: every response carries x-worker-pid.
 //   /           the worker's pid
 //   /slow?ms=N  answers after N ms
+//   /spin?ms=N  keeps the event loop busy for N ms, then answers
 //   /hang       blocks the event loop forever
 //   /alloc?mb=N keeps N MB alive (for memory recycling)
 //   /throw      answers, then throws an uncaught exception
@@ -21,6 +22,10 @@ exports.load = async () => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/slow') {
       setTimeout(() => res.end(String(process.pid)), Number(url.searchParams.get('ms')));
+    } else if (url.pathname === '/spin') {
+      const end = performance.now() + Number(url.searchParams.get('ms'));
+      while (performance.now() < end);
+      res.end(String(process.pid));
     } else if (url.pathname === '/hang') {
       for (;;);
     } else if (url.pathname === '/throw') {

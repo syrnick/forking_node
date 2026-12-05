@@ -72,14 +72,15 @@ function get(port, p = '/', agent = false, timeoutMs = 10000) {
 }
 
 // Keep-alive load until stop(); counts ok, failures (with samples) and pids.
-function load(port, concurrency = 16) {
+// pauseMs: wait between a client's requests (light load).
+function load(port, concurrency = 16, path = '/', pauseMs = 0) {
   const agent = new http.Agent({ keepAlive: true, maxSockets: concurrency });
   const stats = { ok: 0, failed: 0, samples: [], pids: new Map(), warm: 0 };
   let running = true;
   const loops = Array.from({ length: concurrency }, async () => {
     while (running) {
       try {
-        const r = await get(port, '/', agent);
+        const r = await get(port, path, agent);
         if (r.status === 200 && r.body === r.pid) {
           stats.ok++;
           if (r.headers['x-warm'] === '1') stats.warm++;
@@ -92,6 +93,7 @@ function load(port, concurrency = 16) {
         stats.failed++;
         if (stats.samples.length < 10) stats.samples.push(e.code || e.message);
       }
+      if (pauseMs) await sleep(pauseMs);
     }
   });
   return {

@@ -44,9 +44,10 @@ start({
 | `signals` | true | `SIGTERM`/`SIGINT`: stop and exit; `SIGUSR2`: phased restart |
 | `handoff` | false | a worker drained for a taint, recycle or restart hands its keep-alive connections to its replacement (see "Connection handoff and balancing") |
 | `balance` | off | `{ intervalMs, slack: 1, mode: 'move' }`: every `intervalMs`, workers with more than their share of connections (+ `slack`) give up the excess. `'move'` hands them to the least-loaded workers, `'shed'` closes them after their next response |
+| `scale` | off | `true` or `{ min, max, ... }`: dynamic scaling by worker event-loop utilization and idle CPU (see "Dynamic scaling"). `workers` is then the starting count (default `min`) |
 | `onUncaught` | `'taint'` | `'taint'`: an uncaught exception in a serving worker taints it (see "Tainted workers"). `'crash'`: Node's default, the worker exits and is respawned |
 
-`start()` resolves with the `Manager` once every worker is listening (with `warm`, the cold ones). `manager.restart()` and `manager.stop()` return promises. Events (each with `{ event, at, ... }`): `ready`, `fork`, `worker-ready`, `worker-error`, `exit`, `restart-start`, `restart-done`, `recycle`, `hung`, `backoff`, `warning`, `failure`, `slow-heartbeat`, `master-stall`, `warm-start`, `warm-done`, `taint`, `balance`, `stop` (with `handoffs: { moved, dropped }`). Timing uses the monotonic clock; if the master's own check runs more than `hungMs/2` late (the machine or VM stalled), workers get a fresh heartbeat window instead of being killed.
+`start()` resolves with the `Manager` once every worker is listening (with `warm`, the cold ones). `manager.restart()` and `manager.stop()` return promises; `manager.scaleState()` returns the scaling inputs (or null). Events (each with `{ event, at, ... }`): `ready`, `fork`, `worker-ready`, `worker-error`, `exit`, `restart-start`, `restart-done`, `recycle`, `hung`, `backoff`, `warning`, `failure`, `slow-heartbeat`, `master-stall`, `warm-start`, `warm-done`, `taint`, `balance`, `scale`, `scale-blocked`, `stop` (with `handoffs: { moved, dropped }`). Timing uses the monotonic clock; if the master's own check runs more than `hungMs/2` late (the machine or VM stalled), workers get a fresh heartbeat window instead of being killed.
 
 ## Serve cold, then roll onto warm workers
 
@@ -73,6 +74,31 @@ Keep-alive connections stay on the worker that accepted them. After a worker is 
 
 A crashed worker's connections can't be handed over: they are gone with it. Balancing still moves the survivors' extra connections to its replacement.
 
+## Dynamic scaling
+
+With `scale`, the number of workers follows the load: a worker is added while the workers are busy and the CPU has room for one more, and removed when the others could carry its load. Use it when the host or container has more cores than the steady load needs, or shares them with other work; for a fixed share of a dedicated machine, a fixed `workers` count does as well.
+
+Inputs, read by the master every `intervalMs`:
+
+- **Event-loop utilization (ELU)** of every worker, sent in each heartbeat: the share of time its loop ran code rather than waited. A worker near 1 can't take more requests; one near 0 is mostly idle (or waiting on I/O, which another worker wouldn't speed up).
+- **Idle CPU** (`cpu.js`), the smaller of two views: the container's cgroup quota minus its usage (cgroup v2 or v1), and idle time on the host's CPUs this process may run on (`/proc/stat`, restricted to its cpuset; steal counts as busy). Without `/proc`, headroom is unknown and only `max` bounds scaling.
+
+| option | default | meaning |
+|---|---|---|
+| `min`, `max` | 1, CPU capacity | worker count bounds; capacity is the cgroup quota or the available CPUs, rounded up |
+| `intervalMs` | 1000 | how often the master decides |
+| `upElu`, `upWindowMs` | 0.7, 3000 | add a worker when the workers' average ELU over the window is at least this... |
+| `minHeadroomCores` | 0.5 | ...and at least this much CPU is idle. Otherwise the master emits `scale-blocked` (at most once per `upCooldownMs`): a worker would only compete for the same cores |
+| `downElu`, `downWindowMs` | 0.4, 30000 | remove one when the same load spread over one worker fewer would average below this (`elu × n / (n − 1)`), over the window |
+| `upCooldownMs`, `downCooldownMs` | 5000, 30000 | time since the last change before the next one. A new worker runs slowly for its first second (copy-on-write faults), so the up window starts after that |
+| `cpu` | `cpu.js` | `() => ({ capacityCores, headroomCores })`, for tests or other CPU sources |
+
+One change at a time, in the replacement queue, and only while every slot has a serving worker and nothing is being replaced. Adding forks a worker into a new slot, then moves its share of the keep-alive connections to it (as `balance` would); removing drains the last slot's worker with handoff, so its connections move to the others and its exit isn't respawned. Scaling turns on the IPC channel for this. A worker that dies while scaled up is respawned in its slot, as usual.
+
+Events: `scale` (`{ from, to, why: 'busy' | 'idle', elu, headroomCores | projectedElu }`) and `scale-blocked` (`{ workers, elu, headroomCores }`).
+
+Per-worker resources (database pools, concurrency limits) are fixed when a worker forks: size them for `max` workers, so that the total stays within budget at any count.
+
 ## How a worker drains
 
 On a phased restart, a recycle or a stop, the master first starts the replacement and waits for it to listen. Then it tells the old worker to drain:
@@ -93,4 +119,5 @@ Everything in the master's memory at the fork is copied into every worker, inclu
 
 - Don't install `process.on('SIGTERM')` and similar handlers in the master yourself; use the manager's signals or events. Handlers you add are inherited by every worker. The manager removes its own handlers in each worker.
 - Code after `await start()` runs only in the master. In a worker, `start()` never resolves.
+- The master forks again later (respawns, restarts, scaling), and each new worker inherits whatever the master holds at that moment. For the master's own periodic work after `start()`, use `manager.masterInterval(fn, ms)`: a plain `setInterval` would also run in every worker forked after it. Don't open connections in the master (no `fetch`, no pools) at any point.
 - Read `doc/fork-safety.md` (connections, ID generators, timers, threads).

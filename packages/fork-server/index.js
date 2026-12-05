@@ -9,6 +9,7 @@
 const { EventEmitter } = require('events');
 const { closeSync, readFileSync } = require('fs');
 const { runWorker, privateMB, taint } = require('./worker');
+const { createCpuSampler } = require('./cpu');
 
 const defaults = {
   workers: 4,
@@ -41,6 +42,32 @@ const defaults = {
   // least-loaded workers, 'shed' closes them after their next response so
   // their clients reconnect. 0: off.
   balance: { intervalMs: 0, slack: 1, mode: 'move' },
+  // Dynamic scaling (scale: true or an object, see scaleDefaults): the master
+  // adds a worker while workers are busy and the CPU has room, and removes one
+  // when the rest could carry the load. Off by default.
+  scale: null,
+};
+
+const scaleDefaults = {
+  min: 1,
+  max: 0, // 0: the CPU capacity (cgroup quota or available CPUs), rounded up
+  intervalMs: 1000, // how often the master decides
+  // Up: the workers' average event-loop utilization over upWindowMs is at
+  // least upElu, and at least minHeadroomCores of CPU are idle.
+  upElu: 0.7,
+  upWindowMs: 3000,
+  minHeadroomCores: 0.5,
+  // Down: the same load spread over one worker fewer would average below
+  // downElu, over downWindowMs.
+  downElu: 0.4,
+  downWindowMs: 30000,
+  // Time since the last change before the next one. A new worker runs slowly
+  // for its first second, so the up window starts after that.
+  upCooldownMs: 5000,
+  downCooldownMs: 30000,
+  // () => ({ capacityCores, headroomCores, ... }), sampled every intervalMs.
+  // Default: cpu.js (cgroup quota and usage, host /proc/stat).
+  cpu: null,
 };
 
 const never = new Promise(() => {});
@@ -53,10 +80,22 @@ class Manager extends EventEmitter {
       recycle: { ...defaults.recycle, ...opts.recycle },
       balance: { ...defaults.balance, ...opts.balance },
     };
+    this.scale = opts.scale ? { ...scaleDefaults, ...(opts.scale === true ? {} : opts.scale) } : null;
+    if (this.scale) {
+      const sc = this.scale;
+      if (!(sc.min >= 1) || (sc.max && sc.max < sc.min)) throw new Error('scale: need 1 <= min <= max');
+      if (!(sc.downElu > 0 && sc.downElu < sc.upElu && sc.upElu <= 1)) {
+        throw new Error('scale: need 0 < downElu < upElu <= 1');
+      }
+      // Without explicit workers, start at min.
+      this.opts.workers = opts.workers ?? sc.min;
+    }
     if (!['move', 'shed'].includes(this.opts.balance.mode)) {
       throw new Error(`balance.mode must be 'move' or 'shed', got ${this.opts.balance.mode}`);
     }
-    this.useIpc = this.opts.handoff || (this.opts.balance.intervalMs > 0 && this.opts.balance.mode === 'move');
+    // Scaling moves connections too: onto a new worker, off a removed one.
+    this.useIpc = this.opts.handoff || !!this.scale ||
+      (this.opts.balance.intervalMs > 0 && this.opts.balance.mode === 'move');
     this.handoffs = { moved: 0, dropped: 0 };
     if (!['taint', 'crash'].includes(this.opts.onUncaught)) {
       throw new Error(`onUncaught must be 'taint' or 'crash', got ${this.opts.onUncaught}`);
@@ -138,6 +177,14 @@ class Manager extends EventEmitter {
       }
     }
     if (o.signals) this._installSignals();
+    if (this.scale) {
+      const sc = this.scale;
+      this._cpu = typeof sc.cpu === 'function' ? sc.cpu : createCpuSampler();
+      const first = this._cpu(); // the baseline for the first interval
+      this.maxWorkers = sc.max || Math.max(sc.min, Math.ceil(first.capacityCores ?? sc.min));
+      o.workers = Math.min(this.maxWorkers, Math.max(sc.min, o.workers));
+      this.cpuState = first;
+    }
     const started = [];
     for (let slot = 0; slot < o.workers; slot++) {
       started.push(this._spawn(slot, 'start'));
@@ -155,8 +202,13 @@ class Manager extends EventEmitter {
     if (o.recycle.privateMB > 0) {
       this._memTimer = this._interval(() => this._checkMemory(), o.memoryCheckMs);
     }
+    if (this.scale) {
+      this._lastScaleAt = performance.now();
+      this._scaleTimer = this._interval(() => this._scaleTick(), this.scale.intervalMs);
+    }
     this._emit('ready', {
       port: this.port, accept: o.accept, bootMs: ms(t0),
+      scale: this.scale ? { min: this.scale.min, max: this.maxWorkers, capacityCores: this.cpuState.capacityCores } : undefined,
       workers: recs.map((r) => ({ pid: r.pid, slot: r.slot, forkMs: r.forkMs, readyMs: r.readyMs })),
     });
     // Serve cold, then roll onto warm workers: the master warms itself after
@@ -287,6 +339,11 @@ class Manager extends EventEmitter {
       rec.lastHb = now;
       rec.requests = msg.requests;
       rec.conns = msg.conns ?? 0;
+      if (this.scale && typeof msg.elu === 'number') {
+        (rec.elu ??= []).push({ at: now, v: msg.elu });
+        const keep = Math.max(this.scale.upWindowMs, this.scale.downWindowMs) + this.opts.heartbeatMs;
+        while (rec.elu.length && rec.elu[0].at < now - keep) rec.elu.shift();
+      }
     } else if (msg.t === 'taint') {
       // Granted by queueing its replacement: the worker keeps serving until
       // the replacement listens, then gets the drain. Replacements run one at
@@ -320,7 +377,8 @@ class Manager extends EventEmitter {
     if (delay > 0) this._emit('backoff', { slot, delayMs: delay, fastFails: fails });
     this._enqueue(async () => {
       if (delay) await this._sleep(delay);
-      if (this.stopping || this.slots[slot]) return;
+      // The slot may be gone (scaled down) or already refilled.
+      if (this.stopping || slot >= this.slots.length || this.slots[slot]) return;
       let neu;
       try {
         neu = await this._spawn(slot, 'respawn');
@@ -380,8 +438,8 @@ class Manager extends EventEmitter {
   }
 
   // Asks workers over their share of connections to give up the excess.
-  _balance() {
-    const { slack, mode } = this.opts.balance;
+  _balance(mode = this.opts.balance.mode) {
+    const { slack } = this.opts.balance;
     const live = this.slots.filter((r) => r && r.state === 'ready');
     if (live.length < 2) return;
     const total = live.reduce((a, r) => a + r.conns, 0);
@@ -400,8 +458,9 @@ class Manager extends EventEmitter {
     if (rec.state === 'draining') return;
     rec.state = 'draining';
     rec.drainAt = performance.now();
-    // Hand connections over only when something replaces this worker.
-    const handoff = this.opts.handoff && reason !== 'stop';
+    // Hand connections over only when something replaces this worker, or
+    // when it is scaled away and the others take them.
+    const handoff = reason !== 'stop' && (this.opts.handoff || (reason === 'scale-down' && this.useIpc));
     if (!rec.child.channel.destroyed) {
       rec.child.channel.write(`${JSON.stringify({ t: 'drain', reason, handoff })}\n`);
     }
@@ -454,6 +513,113 @@ class Manager extends EventEmitter {
         this._recycle(rec, 'requests');
       }
     }
+  }
+
+  // ---- dynamic scaling ----
+
+  // Average over `recs` of each worker's mean ELU over the last windowMs; null
+  // if no worker reported in that window.
+  _windowElu(recs, windowMs, now) {
+    let sum = 0;
+    let n = 0;
+    for (const r of recs) {
+      const xs = (r.elu || []).filter((e) => e.at >= now - windowMs);
+      if (!xs.length) continue;
+      sum += xs.reduce((a, e) => a + e.v, 0) / xs.length;
+      n++;
+    }
+    return n ? sum / n : null;
+  }
+
+  // A timer for the master's own periodic work after start() (metrics, logs).
+  // Workers forked later don't inherit it, unlike a plain setInterval in the
+  // master. Returns a function that clears it.
+  masterInterval(fn, ms) {
+    const t = this._interval(fn, ms);
+    return () => this._clear(t);
+  }
+
+  // Current scaling inputs, for monitoring.
+  scaleState() {
+    if (!this.scale) return null;
+    const now = performance.now();
+    const live = this.slots.filter((r) => r && r.state === 'ready');
+    return {
+      workers: this.slots.length, min: this.scale.min, max: this.maxWorkers,
+      eluUp: round3(this._windowElu(live, this.scale.upWindowMs, now)),
+      eluDown: round3(this._windowElu(live, this.scale.downWindowMs, now)),
+      cpu: roundAll(this.cpuState),
+    };
+  }
+
+  _scaleTick() {
+    const sc = this.scale;
+    const now = performance.now();
+    this.cpuState = this._cpu();
+    // Decide only when every slot has a serving worker and nothing else is
+    // being replaced: the queue would run the change after that anyway, on
+    // stale numbers.
+    if (this.stopping || this._scaling || this.pending > 0) return;
+    const live = this.slots.filter((r) => r && r.state === 'ready');
+    const n = this.slots.length;
+    if (live.length !== n) return;
+    const since = now - this._lastScaleAt;
+    const headroom = this.cpuState.headroomCores;
+    const up = this._windowElu(live, sc.upWindowMs, now);
+    if (n < this.maxWorkers && up !== null && up >= sc.upElu && since >= sc.upCooldownMs) {
+      // Unknown headroom (no /proc): max bounds it.
+      if (headroom === null || headroom >= sc.minHeadroomCores) {
+        this._scaleTo(n + 1, 'busy', { elu: round3(up), headroomCores: round3(headroom) });
+        return;
+      }
+      // Busy, but another worker would only compete for the same cores.
+      if (!this._blockedAt || now - this._blockedAt >= sc.upCooldownMs) {
+        this._blockedAt = now;
+        this._emit('scale-blocked', { workers: n, elu: round3(up), headroomCores: round3(headroom) });
+      }
+    }
+    if (n > sc.min && since >= sc.downCooldownMs) {
+      const down = this._windowElu(live, sc.downWindowMs, now);
+      if (down !== null && (down * n) / (n - 1) < sc.downElu) {
+        this._scaleTo(n - 1, 'idle', { elu: round3(down), projectedElu: round3((down * n) / (n - 1)) });
+      }
+    }
+  }
+
+  // Adds or removes one worker, in the replacement queue. A new worker gets
+  // its share of the keep-alive connections right away; a removed one drains,
+  // handing its connections to the others.
+  _scaleTo(to, why, info) {
+    const from = this.slots.length;
+    this._scaling = true;
+    this._lastScaleAt = performance.now();
+    this._emit('scale', { from, to, why, ...info });
+    return this._enqueue(async () => {
+      try {
+        if (this.stopping) return;
+        if (to > this.slots.length) {
+          const slot = this.slots.length;
+          this.slots.push(null);
+          let neu;
+          try {
+            neu = await this._spawn(slot, 'scale-up');
+          } catch (e) {
+            if (this.slots.length === slot + 1 && !this.slots[slot]) this.slots.pop();
+            this._emit('failure', { slot, error: `scale-up: ${e.message}` });
+            return;
+          }
+          if (this.stopping) return void this._drain(neu, 'stop');
+          this.slots[slot] = neu;
+          this._balance('move');
+        } else if (to < this.slots.length && this.slots.length > 1) {
+          const rec = this.slots.pop();
+          if (rec && this.workers.has(rec.pid)) this._drain(rec, 'scale-down');
+        }
+      } finally {
+        this._scaling = false;
+        this._lastScaleAt = performance.now();
+      }
+    });
   }
 
   _checkMemory() {
@@ -525,6 +691,14 @@ class Manager extends EventEmitter {
 
 function ms(t) {
   return Math.round((performance.now() - t) * 100) / 100;
+}
+
+function round3(x) {
+  return x === null || x === undefined ? null : Math.round(x * 1000) / 1000;
+}
+
+function roundAll(o) {
+  return o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? round3(v) : v]));
 }
 
 function jittered(n, jitter) {

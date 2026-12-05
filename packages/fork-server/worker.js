@@ -241,10 +241,15 @@ async function runWorker(app, opts) {
   const { monitorEventLoopDelay } = require('perf_hooks');
   const lag = monitorEventLoopDelay({ resolution: 20 });
   lag.enable();
+  // Event-loop utilization since the last heartbeat: the master's scaling input.
+  let eluPrev = performance.eventLoopUtilization();
   const hb = setInterval(() => {
+    const eluNow = performance.eventLoopUtilization();
+    const elu = performance.eventLoopUtilization(eluNow, eluPrev).utilization;
+    eluPrev = eluNow;
     send(ch, {
       t: 'hb', requests, lagMaxMs: Math.round(lag.max / 1e6), sentAt: performance.now(),
-      conns: sockets.size, moved, received,
+      conns: sockets.size, moved, received, elu: Math.round(elu * 1000) / 1000,
     });
     lag.reset();
   }, opts.heartbeatMs);
