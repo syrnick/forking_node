@@ -1,0 +1,630 @@
+<title>Load Once, Fork</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one stage (canvas) with two lanes on a shared clock; controls above, method notes below. */
+:root {
+  --bg: #f5f6f4;
+  --surface: #ffffff;
+  --fg: #1a1f1c;
+  --muted: #5d6862;
+  --line: #d6dcd8;
+  --cluster: #c4561d;
+  --cluster-soft: #f6e3d8;
+  --fork: #137a6b;
+  --fork-soft: #d7eeea;
+  --inherit: #7fb8ae;
+  --ready: #2a7a3b;
+  --crash: #b42335;
+  --font-display: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111513; --surface: #181d1a; --fg: #e4e9e6; --muted: #98a39d; --line: #2b332f;
+    --cluster: #ef8a4f; --cluster-soft: #3a2519; --fork: #4cc5b2; --fork-soft: #15332e; --inherit: #2f6f65;
+    --ready: #6fcf83; --crash: #ff7b86;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111513; --surface: #181d1a; --fg: #e4e9e6; --muted: #98a39d; --line: #2b332f;
+  --cluster: #ef8a4f; --cluster-soft: #3a2519; --fork: #4cc5b2; --fork-soft: #15332e; --inherit: #2f6f65;
+  --ready: #6fcf83; --crash: #ff7b86;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font: 15px/1.55 var(--font-display);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.page { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+header { display: flex; flex-direction: column; gap: 6px; max-width: 76ch; }
+h1 { font: 700 clamp(28px, 4.5vw, 40px)/1.1 var(--font-display); margin: 0; letter-spacing: -.015em; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { font: 500 14px var(--font-display); color: var(--fg); background: none; border: 0; padding: 7px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.seg button:focus-visible, .play:focus-visible, input[type=range]:focus-visible { outline: 2px solid var(--fork); outline-offset: 2px; }
+.ctl-label { font: 500 12px var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.player { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.play { font: 600 14px var(--font-display); border: 0; border-radius: 8px; padding: 8px 14px; background: var(--fork); color: var(--bg); cursor: pointer; min-width: 92px; }
+#scrub { flex: 1 1 240px; accent-color: var(--fork); min-width: 160px; }
+.clock { font: 500 13px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock b { color: var(--fg); font-weight: 500; }
+.stage-tag { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.stage-tag[data-stage="crash"] { color: var(--crash); border-color: var(--crash); }
+.reseed { font: 500 14px var(--font-display); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+.reseed:focus-visible { outline: 2px solid var(--fork); outline-offset: 2px; }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+canvas { display: block; width: 100%; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; color: var(--muted); font-size: 13.5px; }
+.notes h2 { font: 600 14px var(--font-display); color: var(--fg); margin: 0 0 4px; }
+.notes p { margin: 0; }
+code { font: 12.5px var(--font-mono); }
+@media (prefers-reduced-motion: reduce) { .play { transition: none; } }
+</style>
+
+<div class="page">
+  <header>
+    <h1>Load Once, Fork</h1>
+    <p class="lede">Real module-load traces of three Node.js servers starting 4 workers. Above: <code>cluster</code>, where every worker starts a fresh Node.js and loads the whole app itself. Below: <code>node:fork</code>, where one process loads the app and forks workers that already have it. Once every worker is serving, workers start crashing at random: a <code>cluster</code> worker comes back as a new Node.js that loads the app again; a <code>node:fork</code> worker is forked again from the master.</p>
+  </header>
+
+  <div class="controls">
+    <div class="group">
+      <span class="ctl-label" id="app-l">App</span>
+      <div class="seg" role="group" aria-labelledby="app-l" id="apps"></div>
+    </div>
+    <div class="group" id="variant-group">
+      <span class="ctl-label" id="var-l">Next.js route bundles</span>
+      <div class="seg" role="group" aria-labelledby="var-l" id="variants"></div>
+    </div>
+    <button class="reseed" id="reseed" type="button">New crash times</button>
+  </div>
+
+  <div class="player">
+    <button class="play" id="play" type="button">Pause</button>
+    <span class="stage-tag" id="stage-tag" data-stage="start">Start-up</span>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position in the animation">
+    <span class="clock" id="clock"></span>
+  </div>
+
+  <div class="stage"><canvas id="cv" aria-label="Animation of processes loading modules"></canvas></div>
+
+  <div class="notes">
+    <div><h2>What a block is</h2><p>Consecutive CommonJS modules a process loaded, grouped to at most 28 blocks per process, about equal in loading time. The label names the block's largest module; size is the files on disk. Built-in modules and ES modules aren't counted.</p></div>
+    <div><h2>What is measured</h2><p>Each module's own time to read, compile and run (time in modules it requires is subtracted). A process grows with the code it has loaded; a forked worker starts at its master's size, shown in the lighter shade.</p></div>
+    <div><h2>Simulated crashes</h2><p>Crash times are random (seeded) and the same for both lanes; a worker that isn't serving yet when its crash comes skips it. A crashed worker stops taking requests, drains for a simulated time, equal in both lanes, then exits. Its replacement replays that worker's recorded start-up: everything for <code>cluster</code>, the recorded fork time and any loading done after the fork for <code>node:fork</code>.</p></div>
+    <div><h2>Where it comes from</h2><p id="provenance">Collected with <code>tools/modtrace/hook.js</code> (on only when <code>MODTRACE_DIR</code> is set) in a linux/arm64 Docker VM, patched Node v26.13.1 for both modes, 4 workers, each app's own start-up code.</p></div>
+  </div>
+</div>
+
+<script>
+const DATA = /*DATA*/null/*END*/;
+
+const APPS = [
+  { id: 'express', name: 'Express + pg', cluster: 'express-cluster', fork: { only: 'express-fork' } },
+  { id: 'nest', name: 'NestJS', cluster: 'nest-cluster', fork: { only: 'nest-fork' } },
+  { id: 'next', name: 'Next.js, 200 pages', cluster: 'next-cluster',
+    fork: { lazy: 'next-fork-lazy', preload: 'next-fork-preload' } },
+];
+const VARIANTS = { lazy: 'Loaded by each worker', preload: 'Preloaded before the fork' };
+const STARTUP_ANIM = 10000; // ms of animation for the start-up stage
+const CRASH_SPAN = 1.3;     // the crash stage, as a multiple of the start-up's real length
+const DRAIN = 0.05;         // simulated drain, as a fraction of the start-up's real length
+const HOLD = 2500;          // the last frame stays this long before looping
+const BURST = 700;          // ms of animation for a crash's explosion
+
+let state = { app: 'next', variant: 'lazy', playing: true, anim: 0, last: null, seed: 1 };
+try {
+  const saved = JSON.parse(localStorage.getItem('modtrace-view') || 'null');
+  if (saved && APPS.some((a) => a.id === saved.app)) Object.assign(state, { app: saved.app, variant: saved.variant || 'lazy' });
+} catch {}
+
+const $ = (id) => document.getElementById(id);
+const cv = $('cv');
+const ctx = cv.getContext('2d');
+
+// ---------- controls ----------
+function buttons(el, items, current, onPick) {
+  el.innerHTML = '';
+  for (const [id, label] of items) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.setAttribute('aria-pressed', String(id === current));
+    b.addEventListener('click', () => onPick(id));
+    el.appendChild(b);
+  }
+}
+function renderControls() {
+  buttons($('apps'), APPS.map((a) => [a.id, a.name]), state.app, (id) => { state.app = id; reset(); });
+  const app = APPS.find((a) => a.id === state.app);
+  const hasVariants = !app.fork.only;
+  $('variant-group').hidden = !hasVariants;
+  if (hasVariants) buttons($('variants'), Object.entries(VARIANTS), state.variant, (id) => { state.variant = id; reset(); });
+  try { localStorage.setItem('modtrace-view', JSON.stringify({ app: state.app, variant: state.variant })); } catch {}
+}
+function setPlaying(on) {
+  state.playing = on;
+  state.last = null;
+  $('play').textContent = on ? 'Pause' : 'Play';
+}
+$('play').addEventListener('click', () => {
+  if (!state.playing && state.anim >= scene.anim) state.anim = 0;
+  setPlaying(!state.playing);
+});
+$('scrub').addEventListener('input', (e) => {
+  state.anim = (Number(e.target.value) / 1000) * scene.anim;
+  setPlaying(false);
+  draw();
+});
+$('reseed').addEventListener('click', () => {
+  // New crash times, same position in the animation.
+  state.seed += 1;
+  reset(true);
+});
+
+// ---------- scene ----------
+// Seeded random numbers, so a crash schedule can be shown again.
+function mulberry32(a) {
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+let scene = null;
+function lane(doc, kind) {
+  const procs = doc.processes.filter((p) => p.role !== 'helper');
+  const master = procs.find((p) => p.role === 'master');
+  const workers = procs.filter((p) => p.role === 'worker');
+  const head = procs.find((p) => p.role === 'primary' || p.role === 'master');
+  const rows = [head, ...workers].filter(Boolean).map((p) => {
+    // Cumulative bytes and self time after each block, for growth and totals.
+    let b = 0; let ms = 0;
+    const cum = p.blocks.map((x) => { b += x.bytes; ms += x.selfMs; return { bytes: b, ms }; });
+    // What a forked worker holds when it is born: everything its master loaded by then.
+    let inherited = 0;
+    if (p.role === 'worker' && master && p.parent === master.pid) {
+      for (const x of master.blocks) if (x.end <= p.start) inherited += x.bytes;
+    }
+    // The recorded run ended when the benchmark stopped; that exit isn't part of the story.
+    return { ...p, exit: null, cum, inherited };
+  });
+  // A fork's recorded cost: from the master's fork mark to the child's start.
+  const gaps = [];
+  if (master) {
+    for (const w of workers) {
+      const before = master.forks.filter((f) => f <= w.start);
+      if (before.length) gaps.push(w.start - Math.max(...before));
+    }
+  }
+  gaps.sort((a, b) => a - b);
+  return { kind, doc, rows, master, forkGap: gaps.length ? gaps[gaps.length >> 1] : 0 };
+}
+
+// A worker's lifetimes: the recorded one, then one per crash it takes. Each
+// lifetime replays the recorded start-up shifted by `off`.
+function lifetimes(r, crashes, drain, gap) {
+  const eps = [{ off: 0, begin: r.start, crash: null, drainEnd: null }];
+  for (const c of crashes) {
+    const cur = eps[eps.length - 1];
+    if (r.listening === null || c < cur.off + r.listening) continue; // not serving yet: no crash
+    cur.crash = c;
+    cur.drainEnd = c + drain;
+    const begin = cur.drainEnd + gap;
+    eps.push({ off: begin - r.start, begin, crash: null, drainEnd: null });
+  }
+  return eps;
+}
+
+function reset(keepAnim = false) {
+  const app = APPS.find((a) => a.id === state.app);
+  const forkId = app.fork.only || app.fork[state.variant];
+  const lanes = [lane(DATA[app.cluster], 'cluster'), lane(DATA[forkId], 'fork')];
+  // Start-up: to the last worker ready or the last block, plus a margin.
+  let t0 = 0;
+  for (const l of lanes) for (const r of l.rows) {
+    if (r.role === 'worker' && r.listening !== null) t0 = Math.max(t0, r.listening);
+    for (const b of r.blocks) t0 = Math.max(t0, b.end);
+  }
+  t0 *= 1.06;
+  const span = t0 * CRASH_SPAN;
+  const total = t0 + span;
+  const drain = t0 * DRAIN;
+  // Crash times per worker slot, shared by both lanes.
+  const rnd = mulberry32(state.seed * 7919);
+  const slots = Math.max(...lanes.map((l) => l.rows.filter((r) => r.role === 'worker').length));
+  const crashes = Array.from({ length: slots }, () => {
+    const a = [];
+    let c = t0 + (0.03 + 0.45 * rnd()) * span;
+    while (c < total - drain) { a.push(c); c += (0.18 + 0.4 * rnd()) * span; }
+    return a;
+  });
+  for (const l of lanes) {
+    l.rows.filter((r) => r.role === 'worker').forEach((r, i) => {
+      r.eps = lifetimes(r, crashes[i], drain, l.kind === 'fork' ? l.forkGap : 0);
+    });
+  }
+  let maxProc = 1; let maxBlock = 1;
+  for (const l of lanes) for (const r of l.rows) {
+    maxProc = Math.max(maxProc, r.inherited + (r.cum.at(-1)?.bytes || 0));
+    for (const b of r.blocks) maxBlock = Math.max(maxBlock, b.bytes);
+  }
+  scene = { lanes, t0, span, total, drain, maxProc, maxBlock, anim: STARTUP_ANIM * total / t0 };
+  if (!keepAnim) { state.anim = 0; setPlaying(true); }
+  renderControls();
+  layout();
+}
+
+// ---------- timeline queries ----------
+const frac = (b, tt) => Math.max(0, Math.min(1, (tt - b.t) / Math.max(0.001, b.end - b.t)));
+// Where a worker is at real time t: which lifetime, its phase, and its local time.
+function where(r, t) {
+  let ep = r.eps[0];
+  for (const e of r.eps) if (e.begin <= t) ep = e;
+  if (ep.crash !== null && t >= ep.crash) {
+    return { ep, phase: t < ep.drainEnd ? 'draining' : 'exited', tt: ep.crash - ep.off };
+  }
+  return { ep, phase: 'live', tt: t - ep.off };
+}
+const restarted = (r, ep) => r.eps && ep !== r.eps[0];
+function serving(r, t) {
+  if (r.role !== 'worker') return false;
+  const w = where(r, t);
+  return w.phase === 'live' && r.listening !== null && w.tt >= r.listening;
+}
+// Loading done by t across all of a row's lifetimes: modules, bytes, CPU; and the reloading part.
+function loaded(r, t) {
+  const out = { n: 0, bytes: 0, ms: 0, reloadMs: 0 };
+  for (const ep of (r.eps || [{ off: 0, crash: null }])) {
+    const tt = Math.min(t, ep.crash ?? Infinity) - ep.off;
+    for (const b of r.blocks) {
+      const f = frac(b, tt);
+      out.n += b.n * f; out.bytes += b.bytes * f; out.ms += b.selfMs * f;
+      if (restarted(r, ep)) out.reloadMs += b.selfMs * f;
+    }
+  }
+  return out;
+}
+// Crashes so far, and worker time not serving because of them.
+function outages(l, t) {
+  let crashes = 0; let down = 0;
+  for (const r of l.rows) {
+    if (!r.eps) continue;
+    r.eps.forEach((ep, k) => {
+      if (ep.crash === null || ep.crash > t) return;
+      crashes++;
+      const next = r.eps[k + 1];
+      const back = next && r.listening !== null ? next.off + r.listening : Infinity;
+      down += Math.min(t, back) - ep.crash;
+    });
+  }
+  return { crashes, down };
+}
+
+// ---------- drawing ----------
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const PKG_HUES = {};
+function pkgColor(pkg) {
+  // A stable, muted hue per package, so the same package looks the same in both lanes.
+  if (!(pkg in PKG_HUES)) {
+    let h = 0;
+    for (const c of pkg) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    PKG_HUES[pkg] = h % 360;
+  }
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' ||
+    document.documentElement.dataset.theme === 'dark';
+  return `hsl(${PKG_HUES[pkg]} ${dark ? 40 : 45}% ${dark ? 42 : 72}%)`;
+}
+const fmtMB = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const fmtT = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(ms >= 10000 ? 1 : 2)} s` : ms >= 10 ? `${Math.round(ms)} ms` : `${ms.toFixed(1)} ms`);
+
+const ROW = 58; const LANE_HEAD = 76; const PAD = 16;
+let W = 800; let H = 600; let dpr = 1;
+function layout() {
+  if (!scene) return;
+  W = cv.clientWidth || cv.parentElement.clientWidth;
+  H = scene.lanes.reduce((a, l) => a + LANE_HEAD + l.rows.length * ROW + 14, 0) + 8;
+  dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  cv.style.height = `${H}px`;
+  draw();
+}
+window.addEventListener('resize', layout);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => draw());
+
+function rowState(r, t, l) {
+  if (t < r.start) return { s: 'waiting' };
+  if (r.role !== 'worker') {
+    const blk = r.blocks.findIndex((b) => t >= b.t && t < b.end);
+    if (blk >= 0) return { s: 'eating', blk, tt: t };
+    // Replacements this process has started.
+    let n = 0; let recent = Infinity;
+    for (const w of l.rows) for (const ep of (w.eps || []).slice(1)) {
+      if (ep.begin - l.forkGap <= t) { n++; recent = Math.min(recent, t - ep.begin); }
+    }
+    if (n) return { s: recent < scene.drain ? (l.kind === 'fork' ? 'reforking' : 'respawning') : (l.kind === 'fork' ? 'reforked' : 'respawned'), n, tt: t };
+    if (l.kind === 'fork' && r.forks.length && t >= r.forks[0]) {
+      const done = r.forks.filter((f) => f <= t).length;
+      return { s: done < l.rows.length - 1 ? 'forking' : 'master', forks: done, tt: t };
+    }
+    if (r.firstLoad === null || t < r.firstLoad) return { s: 'booting', tt: t };
+    return { s: r.role === 'primary' ? 'primary' : 'busy', tt: t };
+  }
+  const w = where(r, t);
+  const again = restarted(r, w.ep);
+  if (w.phase !== 'live') return { s: w.phase, tt: w.tt, ep: w.ep };
+  const tt = w.tt;
+  const blk = r.blocks.findIndex((b) => tt >= b.t && tt < b.end);
+  if (blk >= 0) return { s: 'eating', blk, tt, again };
+  if (r.listening !== null && tt >= r.listening) return { s: 'ready', tt, again, since: w.ep.off + r.listening };
+  if (r.firstLoad === null || tt < r.firstLoad) return { s: r.inherited > 0 ? 'forked' : 'booting', tt, again };
+  return { s: 'busy', tt, again };
+}
+const STATUS = {
+  waiting: 'not started', booting: 'starting Node.js', forked: 'forked, getting ready', eating: 'loading',
+  busy: 'other start-up work', ready: 'serving', primary: 'started its workers', forking: 'forking',
+  master: 'forked its workers', draining: 'crashed · draining in-flight requests',
+};
+
+function burst(x, y, R, age, color) {
+  // A crash: sparks flying out from the worker, fading.
+  const f = age / BURST;
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  ctx.globalAlpha = 1 - f;
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2 + 0.3;
+    const r0 = R + 2 + f * 22; const r1 = r0 + 6 * (1 - f) + 2;
+    ctx.lineWidth = 2.5 * (1 - f) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0);
+    ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineCap = 'butt';
+}
+
+function draw() {
+  if (!scene) return;
+  const t = Math.min(scene.total, (state.anim / scene.anim) * scene.total);
+  const animPerReal = scene.anim / scene.total;
+  const crashStage = t >= scene.t0;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const fg = css('--fg'); const muted = css('--muted'); const line = css('--line'); const crash = css('--crash');
+  const narrow = W < 560;
+  const mono = (px) => `500 ${px}px ${css('--font-mono')}`;
+  let y = 8;
+  const rowY = {};
+  for (const l of scene.lanes) {
+    const accent = css(l.kind === 'cluster' ? '--cluster' : '--fork');
+    // Lane header: name, workers serving, totals so far, crashes.
+    ctx.fillStyle = accent;
+    ctx.font = `700 ${narrow ? 15 : 17}px ${css('--font-display')}`;
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(l.kind === 'cluster' ? 'cluster · every worker loads the app' : 'node:fork · load once, then fork', PAD, y + 22);
+    const tot = { n: 0, bytes: 0, ms: 0, reloadMs: 0 };
+    for (const r of l.rows) {
+      const x = loaded(r, t);
+      for (const k in tot) tot[k] += x[k];
+    }
+    const workers = l.rows.filter((r) => r.role === 'worker');
+    const servingN = workers.filter((r) => serving(r, t)).length;
+    ctx.fillStyle = muted;
+    ctx.font = mono(narrow ? 11 : 12.5);
+    ctx.fillText(`${servingN} of ${workers.length} workers serving · loaded ${Math.round(tot.n)} modules, ${fmtMB(tot.bytes)}, ${fmtT(tot.ms)} of CPU`, PAD, y + 42);
+    if (crashStage) {
+      const o = outages(l, t);
+      ctx.fillStyle = o.crashes ? crash : muted;
+      ctx.fillText(`${o.crashes} crash${o.crashes === 1 ? '' : 'es'} · ${fmtT(o.down)} of worker time not serving · ${fmtT(tot.reloadMs)} of CPU reloading`, PAD, y + 60);
+    }
+    y += LANE_HEAD;
+
+    for (const r of l.rows) {
+      const cy = y + ROW / 2;
+      rowY[`${l.kind}:${r.pid}`] = cy;
+      const st = rowState(r, t, l);
+      const cx = 44;
+      // Row label.
+      ctx.fillStyle = muted;
+      ctx.font = mono(10.5);
+      ctx.textAlign = 'center';
+      ctx.fillText(r.role, cx, cy + 27);
+      ctx.textAlign = 'left';
+      const rad = (x) => 7 + 15 * Math.sqrt(x / scene.maxProc);
+      if (st.s === 'waiting') {
+        ctx.strokeStyle = line; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cx, cy - 4, 8, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = muted; ctx.font = mono(11.5);
+        ctx.fillText(STATUS.waiting, cx + 30, cy);
+        y += ROW;
+        continue;
+      }
+      const tt = st.tt;
+      // Size: what this lifetime has loaded (plus what it inherited at the fork).
+      let eaten = 0;
+      for (const b of r.blocks) eaten += b.bytes * frac(b, tt);
+      const R = rad(r.inherited + eaten);
+      const right = W - PAD - (narrow ? 0 : 150);
+      if (st.s === 'exited') {
+        // Gone: an outline where it was.
+        ctx.strokeStyle = crash; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.2; ctx.globalAlpha = 0.7;
+        ctx.beginPath(); ctx.arc(cx, cy - 4, R, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      } else {
+        const draining = st.s === 'draining';
+        const open = st.s === 'eating' ? 0.12 + 0.55 * Math.abs(Math.sin(state.anim / 70)) : 0.06;
+        ctx.globalAlpha = draining ? 0.35 + 0.4 * (1 - (t - st.ep.crash) / scene.drain) : 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 4);
+        ctx.arc(cx, cy - 4, R, open, Math.PI * 2 - open);
+        ctx.closePath();
+        ctx.fillStyle = accent;
+        ctx.fill();
+        if (r.inherited > 0) {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 4);
+          ctx.arc(cx, cy - 4, rad(r.inherited) * 0.999, open, Math.PI * 2 - open);
+          ctx.closePath();
+          ctx.fillStyle = css('--inherit');
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        if (st.s === 'ready') {
+          ctx.strokeStyle = css('--ready');
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(cx, cy - 4, R + 5, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (draining) {
+          ctx.strokeStyle = crash; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.arc(cx, cy - 4, R + 5, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        }
+      }
+      // A crash in the last moments: sparks.
+      if (r.eps) for (const ep of r.eps) {
+        if (ep.crash === null) continue;
+        const age = (t - ep.crash) * animPerReal;
+        if (age >= 0 && age < BURST) burst(cx, cy - 4, R, age, crash);
+      }
+      // Conveyor: the block being eaten (shrinking into the mouth), then what's next.
+      // After an exit the belt refills: the replacement needs those blocks again.
+      const beltT = st.s === 'exited' ? -Infinity : tt;
+      let x = cx + R + 8;
+      const bw = (b) => 10 + (narrow ? 70 : 140) * Math.sqrt(b.bytes / scene.maxBlock);
+      const next = r.blocks.findIndex((b) => b.t > beltT);
+      const from = st.s === 'eating' ? st.blk : (next < 0 ? r.blocks.length : next);
+      let shown = 0;
+      for (let k = from; k < r.blocks.length && x < right && shown < 9; k++, shown++) {
+        const b = r.blocks[k];
+        let w = bw(b);
+        if (k === st.blk && st.s === 'eating') w *= 1 - frac(b, tt);
+        ctx.fillStyle = pkgColor(b.pkg);
+        ctx.globalAlpha = (k === from ? 1 : Math.max(0.35, 0.9 - shown * 0.08)) * (st.s === 'exited' ? 0.6 : 1);
+        roundRect(x, cy - 13, Math.max(2, Math.min(w, right - x)), 18, 4);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        x += w + 4;
+      }
+      const left = r.blocks.length - from - shown;
+      if (left > 0 && x < right + 40) {
+        ctx.fillStyle = muted; ctx.font = mono(11);
+        ctx.fillText(`+${left}`, Math.min(x + 2, right + 4), cy);
+      }
+      // Caption: what is being loaded, or the process state.
+      ctx.font = mono(narrow ? 10.5 : 11.5);
+      const capX = cx + 30;
+      if (st.s === 'eating') {
+        const b = r.blocks[st.blk];
+        ctx.fillStyle = fg;
+        const others = b.n > 1 ? ` + ${b.n - 1} other${b.n > 2 ? 's' : ''}` : '';
+        const pre = st.again ? 'reloading ' : '';
+        ctx.fillText(clipText(`${pre}${b.label}${others}, ${fmtMB(b.bytes)}`, right - capX + (narrow ? 0 : 150)), capX, cy + 21);
+      } else {
+        let s = STATUS[st.s];
+        ctx.fillStyle = muted;
+        if (st.s === 'ready') { ctx.fillStyle = css('--ready'); s = `${st.again ? 'serving again' : 'serving'} since ${fmtT(st.since)}`; }
+        if (st.s === 'draining') ctx.fillStyle = crash;
+        if (st.s === 'exited') {
+          ctx.fillStyle = crash;
+          s = l.kind === 'fork' ? 'exited · the master forks a replacement' : 'exited · a new Node.js will load everything again';
+        }
+        if (st.s === 'forking' || st.s === 'master') s = `${STATUS[st.s]} (${st.forks})`;
+        if (st.s === 'reforking') s = 'forking a replacement';
+        if (st.s === 'reforked') s = `re-forked ${st.n} crashed worker${st.n === 1 ? '' : 's'}`;
+        if (st.s === 'respawning') s = 'starting a replacement';
+        if (st.s === 'respawned') s = `restarted ${st.n} crashed worker${st.n === 1 ? '' : 's'}`;
+        if (r.role === 'worker' && r.inherited > 0 && ['ready', 'forked', 'busy'].includes(st.s)) s += ` · born with ${fmtMB(r.inherited)} loaded`;
+        ctx.fillText(clipText(s, right - capX + (narrow ? 0 : 150)), capX, cy + 21);
+      }
+      // Right column: this process's loading so far, every lifetime included.
+      if (!narrow) {
+        const o = loaded(r, t);
+        ctx.fillStyle = muted; ctx.font = mono(11.5);
+        ctx.textAlign = 'right';
+        ctx.fillText(`${Math.round(o.n)} mod · ${fmtT(o.ms)}`, W - PAD, cy - 1);
+        const lives = r.eps ? r.eps.filter((e) => e.begin <= t).length : 1;
+        if (lives > 1) {
+          ctx.fillStyle = crash;
+          ctx.fillText(`${lives - 1} restart${lives > 2 ? 's' : ''}`, W - PAD, cy + 14);
+        }
+        ctx.textAlign = 'left';
+      }
+      y += ROW;
+    }
+    // Fork arrows: a copy of the master travelling to each new worker, first births and re-forks.
+    if (l.kind === 'fork' && l.master) {
+      const my = rowY[`fork:${l.master.pid}`];
+      for (const r of l.rows.filter((r) => r.role === 'worker' && r.parent === l.master.pid)) {
+        for (const ep of r.eps) {
+          const ageAnim = (t - ep.begin) * animPerReal;
+          if (ageAnim < 0 || ageAnim > 650) continue;
+          const f = ageAnim / 650;
+          const wy = rowY[`fork:${r.pid}`];
+          const yy = my + (wy - my) * easeOut(f);
+          ctx.globalAlpha = 1 - f * 0.6;
+          ctx.strokeStyle = accent; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(44 - 4 * Math.sin(f * Math.PI), yy - 4, 7 + 15 * Math.sqrt(r.inherited / scene.maxProc), 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+    y += 14;
+    ctx.strokeStyle = line; ctx.lineWidth = 1;
+    if (l.kind === 'cluster') { ctx.beginPath(); ctx.moveTo(PAD, y - 7); ctx.lineTo(W - PAD, y - 7); ctx.stroke(); }
+  }
+  // Stage, clock and scrubber.
+  const tag = $('stage-tag');
+  tag.dataset.stage = crashStage ? 'crash' : 'start';
+  tag.textContent = crashStage ? 'Simulated crashes' : 'Start-up';
+  const speed = scene.total / scene.anim;
+  const rate = speed >= 1 ? `shown ${speed >= 10 ? Math.round(speed) : speed.toFixed(1)}× faster than real time` :
+    `shown ${(1 / speed) >= 10 ? Math.round(1 / speed) : (1 / speed).toFixed(1)}× slower than real time`;
+  $('clock').innerHTML = `<b>${fmtT(t)}</b> of ${fmtT(scene.total)} real · ${rate}`;
+  $('scrub').value = String(Math.round((Math.min(state.anim, scene.anim) / scene.anim) * 1000));
+}
+function roundRect(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function clipText(s, maxW) {
+  if (ctx.measureText(s).width <= maxW) return s;
+  while (s.length > 4 && ctx.measureText(`…${s}`).width > maxW) s = s.slice(1);
+  return `…${s}`;
+}
+const easeOut = (f) => 1 - (1 - f) ** 3;
+
+// ---------- loop ----------
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now) {
+  if (state.playing) {
+    if (state.last !== null) state.anim += now - state.last;
+    state.last = now;
+    if (state.anim > scene.anim + HOLD) state.anim = 0;
+    draw();
+  } else state.last = null;
+  requestAnimationFrame(frame);
+}
+if (DATA) {
+  reset();
+  if (reduce) { setPlaying(false); state.anim = scene.anim; draw(); }
+  requestAnimationFrame(frame);
+  const first = DATA['next-cluster'];
+  if (first) $('provenance').innerHTML += ` Collected ${new Date(first.collected).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}.`;
+}
+</script>
